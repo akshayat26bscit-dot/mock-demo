@@ -306,7 +306,7 @@ void main() {
 
     await tester.tap(find.text('Contacts'));
     await tester.pumpAndSettle();
-    expect(find.text('Service Providers (36)'), findsOneWidget);
+    expect(find.text('Call Portal (36)'), findsOneWidget);
     expect(find.byType(GridView), findsOneWidget);
   });
 
@@ -495,21 +495,28 @@ void main() {
     await tester.tap(find.text('Contacts'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Service Providers (36)'), findsOneWidget);
-    expect(find.text('All (36)'), findsOneWidget);
-    expect(find.text('Plumbing (2)'), findsOneWidget);
-    expect(find.text('Electrical (5)'), findsOneWidget);
-    expect(find.text('Water Supply (4)'), findsOneWidget);
-    expect(find.text('Cleaning (10)'), findsOneWidget);
-    expect(find.text('Security (6)'), findsOneWidget);
-    expect(find.text('Carpentry (4)'), findsOneWidget);
-    expect(find.text('General Maintenance (5)'), findsOneWidget);
+    // Call Portal shows 7 separate category cards with live provider counts.
+    expect(find.text('Call Portal (36)'), findsOneWidget);
+    expect(find.text('Senjerimalai Call Portal'), findsOneWidget);
+    expect(find.text('Plumbing'), findsOneWidget);
+    expect(find.text('2 Providers'), findsOneWidget);
+    expect(find.text('Electrical'), findsOneWidget);
+    expect(find.text('5 Providers'), findsNWidgets(2));
+    expect(find.text('Water Supply'), findsOneWidget);
+    expect(find.text('4 Providers'), findsNWidgets(2));
+    expect(find.text('Cleaning'), findsOneWidget);
+    expect(find.text('10 Providers'), findsOneWidget);
+    expect(find.text('Security'), findsOneWidget);
+    expect(find.text('6 Providers'), findsOneWidget);
+    expect(find.text('Carpentry'), findsOneWidget);
+    expect(find.text('General Maintenance'), findsOneWidget);
     expect(find.text('Add Provider'), findsNothing);
-    expect(find.text('Fictional Profile'), findsWidgets);
 
-    // Open an individual fictional provider profile.
-    await tester.tap(find.text('Plumbing (2)'));
+    // Tapping Plumbing card opens its filtered provider list.
+    await tester.tap(find.text('Plumbing'));
     await tester.pumpAndSettle();
+    expect(find.text('Plumbing (2)'), findsOneWidget);
+    expect(find.text('Fictional Profile'), findsWidgets);
     expect(find.text('Karthik Subramanian'), findsOneWidget);
     await tester.tap(find.text('Karthik Subramanian'));
     await tester.pumpAndSettle();
