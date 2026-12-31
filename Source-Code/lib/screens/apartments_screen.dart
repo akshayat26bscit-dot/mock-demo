@@ -124,6 +124,10 @@ class _ApartmentsScreenState extends State<ApartmentsScreen> {
             ApartmentStructure.buildAllUnits(widget.controller.residents);
         final occupiedTotal = allUnits.where((u) => u.isOccupied).length;
         final vacantTotal = allUnits.length - occupiedTotal;
+        final soldTotal =
+            widget.controller.flatOwnership.where((r) => r.isSold).length;
+        final unsoldTotal =
+            widget.controller.flatOwnership.where((r) => r.isUnsold).length;
 
         final buildingsToShow = _selectedBuildingCode == 'ALL'
             ? ApartmentStructure.buildings
@@ -280,6 +284,14 @@ class _ApartmentsScreenState extends State<ApartmentsScreen> {
                                   _HeroMetricPill(
                                     icon: Icons.grid_view_rounded,
                                     label: '30 Flats',
+                                  ),
+                                  _HeroMetricPill(
+                                    icon: Icons.verified_rounded,
+                                    label: '$soldTotal Sold',
+                                  ),
+                                  _HeroMetricPill(
+                                    icon: Icons.sell_outlined,
+                                    label: '$unsoldTotal Unsold',
                                   ),
                                   _HeroMetricPill(
                                     icon: Icons.check_circle_rounded,

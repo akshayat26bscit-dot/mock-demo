@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rainwater_calculator/core/app_constants.dart';
 import 'package:rainwater_calculator/models/apartment_structure.dart';
@@ -70,11 +72,14 @@ void main() {
     await controller.initialize();
 
     expect(controller.isBuildingOwnershipConfigured('A'), isTrue);
-    expect(controller.isBuildingOwnershipConfigured('B'), isFalse);
+    expect(controller.isBuildingOwnershipConfigured('B'), isTrue);
     expect(controller.isBuildingOwnershipConfigured('C'), isFalse);
     expect(controller.soldCountForBuilding('A'), 7);
     expect(controller.unsoldCountForBuilding('A'), 3);
+    expect(controller.soldCountForBuilding('B'), 8);
+    expect(controller.unsoldCountForBuilding('B'), 2);
     expect(controller.enteredOwnersCountForBuilding('A'), 0);
+    expect(controller.enteredOwnersCountForBuilding('B'), 0);
 
     final a101 = controller.ownershipForUnit('A-101');
     expect(a101, isNotNull);
@@ -125,5 +130,47 @@ void main() {
     );
     expect(imported.flatOwnership.length, 30);
     expect(reloaded.ownershipForUnit('A-101')?.ownerName, 'R. Muthukumar');
+  });
+
+  test('upgrades legacy unconfigured Building 2 records without overwriting Building 1', () async {
+    final now = DateTime.now();
+    final legacy = SeedData.initialFlatOwnership().map((record) {
+      if (record.unitCode == 'A-101') {
+        return record.copyWith(ownerName: 'Existing Owner A101');
+      }
+      if (record.buildingCode == 'B') {
+        return FlatOwnershipRecord(
+          unitCode: record.unitCode,
+          buildingCode: 'B',
+          flatNumber: record.flatNumber,
+          status: FlatSaleStatus.notConfigured,
+          updatedAt: now,
+        );
+      }
+      return record;
+    }).toList();
+
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      AppConstants.storageOwnershipSeededKey: true,
+      AppConstants.storageFlatOwnershipKey:
+          jsonEncode(legacy.map((r) => r.toJson()).toList()),
+    });
+
+    final controller = CommunityController();
+    await controller.initialize();
+    expect(controller.ownershipForUnit('A-101')?.ownerName, 'Existing Owner A101');
+    expect(controller.soldCountForBuilding('B'), 8);
+    expect(controller.unsoldCountForBuilding('B'), 2);
+    expect(controller.ownershipForUnit('B-101')?.isSold, isTrue);
+    expect(controller.ownershipForUnit('B-109')?.isUnsold, isTrue);
+    expect(controller.isBuildingOwnershipConfigured('C'), isFalse);
+
+    await controller.saveFlatOwnership(
+      controller.ownershipForUnit('B-101')!.copyWith(
+        ownerName: 'K. Natarajan',
+        ownerPhone: '90000 12345',
+      ),
+    );
+    expect(controller.enteredOwnersCountForBuilding('B'), 1);
   });
 }
