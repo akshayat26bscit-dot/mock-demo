@@ -582,7 +582,7 @@ class CommunityScreen extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                'Version ${AppConstants.appVersion} · Offline-first local directory stored securely on this device using SharedPreferences. Initial records are synthetic sample data for demonstration.',
+                'Version ${AppConstants.appVersion} · Offline-first local directory stored on this device using SharedPreferences. Initial profiles are fictional placeholders until updated by the administrator.',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: colors.onSurfaceVariant,
                 ),

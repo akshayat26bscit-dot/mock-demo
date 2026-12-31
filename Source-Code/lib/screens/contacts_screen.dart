@@ -5,6 +5,7 @@ import '../core/app_constants.dart';
 import '../models/community_contact.dart';
 import '../providers/auth_controller.dart';
 import '../providers/community_controller.dart';
+import '../routes/app_routes.dart';
 import '../theme/app_theme.dart';
 import '../widgets/contact_card.dart';
 import '../widgets/contact_form_sheet.dart';
@@ -35,7 +36,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
   }
 
   Future<void> _copyPhone(CommunityContact contact) async {
-    if (!contact.hasPhone) return;
+    if (!contact.hasPhone || contact.isInactivePlaceholder) return;
     await Clipboard.setData(ClipboardData(text: contact.phone));
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -177,9 +178,8 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: Text(
-                                    '${AppConstants.contactCategories.length} service categories with '
-                                    '${allContacts.length} provider slots (no fabricated names or phone numbers). '
-                                    'Administrators can update actual details anytime.',
+                                    '${AppConstants.contactCategories.length} categories with '
+                                    '${allContacts.length} fictional provider profiles using inactive placeholder numbers (00000 000xx) until administrators add verified numbers.',
                                     style: Theme.of(context)
                                         .textTheme
                                         .bodySmall
@@ -270,13 +270,21 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                         crossAxisCount: 2,
                                         mainAxisSpacing: 12,
                                         crossAxisSpacing: 12,
-                                        mainAxisExtent: 224,
+                                        mainAxisExtent: 256,
                                       ),
                                       itemCount: contacts.length,
                                       itemBuilder: (context, index) {
                                         final contact = contacts[index];
                                         return ContactCard(
                                           contact: contact,
+                                          onTap: () =>
+                                              AppRoutes.openProviderDetail(
+                                            context,
+                                            controller: widget.controller,
+                                            authController:
+                                                widget.authController,
+                                            contactId: contact.id,
+                                          ),
                                           onCopyPhone: () =>
                                               _copyPhone(contact),
                                           onEdit: perms.canAddOrEditContact
@@ -302,6 +310,14 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                         final contact = contacts[index];
                                         return ContactCard(
                                           contact: contact,
+                                          onTap: () =>
+                                              AppRoutes.openProviderDetail(
+                                            context,
+                                            controller: widget.controller,
+                                            authController:
+                                                widget.authController,
+                                            contactId: contact.id,
+                                          ),
                                           onCopyPhone: () =>
                                               _copyPhone(contact),
                                           onEdit: perms.canAddOrEditContact

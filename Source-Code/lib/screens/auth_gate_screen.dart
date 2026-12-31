@@ -68,7 +68,7 @@ class _AuthGateScreenState extends State<AuthGateScreen> {
     });
   }
 
-  void _fillDemoAccount(String email, String pass) {
+  void _fillQuickAccount(String email, String pass) {
     setState(() {
       _isRegisterMode = false;
       _loginIdController.text = email;
@@ -287,7 +287,7 @@ class _AuthGateScreenState extends State<AuthGateScreen> {
                     ),
                     if (!_isRegisterMode) ...[
                       const SizedBox(height: 16),
-                      _DemoRoleCard(onSelect: _fillDemoAccount),
+                      _QuickAccessRoleCard(onSelect: _fillQuickAccount),
                     ],
                   ],
                 ),
@@ -333,7 +333,7 @@ class _AuthGateScreenState extends State<AuthGateScreen> {
             textInputAction: TextInputAction.next,
             decoration: const InputDecoration(
               labelText: 'Email or Mobile Number',
-              hintText: 'e.g. resident@connecta-demo.example',
+              hintText: 'e.g. resident@connecta-senjerimalai.example',
               prefixIcon: Icon(Icons.alternate_email_rounded),
             ),
             validator: Validators.loginIdentifier,
@@ -703,8 +703,8 @@ class _RoleHighlightRow extends StatelessWidget {
   }
 }
 
-class _DemoRoleCard extends StatelessWidget {
-  const _DemoRoleCard({required this.onSelect});
+class _QuickAccessRoleCard extends StatelessWidget {
+  const _QuickAccessRoleCard({required this.onSelect});
 
   final void Function(String email, String pass) onSelect;
 
@@ -728,7 +728,7 @@ class _DemoRoleCard extends StatelessWidget {
               Icon(Icons.info_outline_rounded, size: 16, color: colors.primary),
               const SizedBox(width: 6),
               Text(
-                'Quick-Fill Offline Demo Accounts',
+                'Quick-Fill Local Role Accounts',
                 style: theme.textTheme.labelLarge?.copyWith(
                   fontWeight: FontWeight.w800,
                 ),
@@ -743,14 +743,18 @@ class _DemoRoleCard extends StatelessWidget {
               ActionChip(
                 avatar: const Icon(Icons.person_rounded, size: 16),
                 label: const Text('Resident'),
-                onPressed: () =>
-                    onSelect('resident@connecta-demo.example', 'Resident@123'),
+                onPressed: () => onSelect(
+                  'resident@connecta-senjerimalai.example',
+                  'Resident@123',
+                ),
               ),
               ActionChip(
                 avatar: const Icon(Icons.groups_rounded, size: 16),
                 label: const Text('Owner / Coord'),
-                onPressed: () =>
-                    onSelect('owner@connecta-demo.example', 'Owner@123'),
+                onPressed: () => onSelect(
+                  'owner@connecta-senjerimalai.example',
+                  'Owner@123',
+                ),
               ),
               ActionChip(
                 avatar: const Icon(
@@ -758,8 +762,10 @@ class _DemoRoleCard extends StatelessWidget {
                   size: 16,
                 ),
                 label: const Text('Admin'),
-                onPressed: () =>
-                    onSelect('admin@connecta-demo.example', 'Admin@123'),
+                onPressed: () => onSelect(
+                  'admin@connecta-senjerimalai.example',
+                  'Admin@123',
+                ),
               ),
             ],
           ),

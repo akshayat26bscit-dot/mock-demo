@@ -50,6 +50,8 @@ class DirectoryStorage {
     final isSeeded = prefs.getBool(AppConstants.storageSeededKey) ?? false;
     final isServices36Seeded =
         prefs.getBool(AppConstants.storageServices36SeededKey) ?? false;
+    final isServiceProfilesSeeded =
+        prefs.getBool(AppConstants.storageServiceProfilesSeededKey) ?? false;
 
     List<Resident> residents;
     List<CommunityContact> contacts;
@@ -61,14 +63,16 @@ class DirectoryStorage {
       await saveContacts(contacts);
       await prefs.setBool(AppConstants.storageSeededKey, true);
       await prefs.setBool(AppConstants.storageServices36SeededKey, true);
+      await prefs.setBool(AppConstants.storageServiceProfilesSeededKey, true);
     } else {
       residents = _decodeResidents(
         prefs.getString(AppConstants.storageResidentsKey),
       );
-      if (!isServices36Seeded) {
+      if (!isServices36Seeded || !isServiceProfilesSeeded) {
         contacts = SeedData.initialContacts();
         await saveContacts(contacts);
         await prefs.setBool(AppConstants.storageServices36SeededKey, true);
+        await prefs.setBool(AppConstants.storageServiceProfilesSeededKey, true);
       } else {
         contacts = _decodeContacts(
           prefs.getString(AppConstants.storageContactsKey),
@@ -184,6 +188,7 @@ class DirectoryStorage {
     await prefs.setString(AppConstants.storageContactsKey, encoded);
     await prefs.setBool(AppConstants.storageSeededKey, true);
     await prefs.setBool(AppConstants.storageServices36SeededKey, true);
+    await prefs.setBool(AppConstants.storageServiceProfilesSeededKey, true);
   }
 
   Future<void> saveThemeMode(ThemeMode themeMode) async {

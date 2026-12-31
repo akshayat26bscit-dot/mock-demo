@@ -8,12 +8,14 @@ class ContactCard extends StatelessWidget {
     super.key,
     required this.contact,
     required this.onCopyPhone,
+    this.onTap,
     this.onEdit,
     this.onDelete,
   });
 
   final CommunityContact contact;
   final VoidCallback onCopyPhone;
+  final VoidCallback? onTap;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
 
@@ -60,6 +62,7 @@ class ContactCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final accent = _accentForCategory(colors, contact.category);
+    final isPlaceholder = contact.isInactivePlaceholder;
 
     return Container(
       decoration: BoxDecoration(
@@ -69,7 +72,11 @@ class ContactCard extends StatelessWidget {
         boxShadow: AppTheme.softShadow(context),
       ),
       clipBehavior: Clip.antiAlias,
-      child: Stack(
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          child: Stack(
         children: [
           Positioned(
             left: 0,
@@ -182,6 +189,46 @@ class ContactCard extends StatelessWidget {
                             ),
                           ),
                         ),
+                        if (contact.isVerified)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppTheme.verifiedGreen
+                                  .withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Text(
+                              'Verified',
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                                color: AppTheme.verifiedGreen,
+                              ),
+                            ),
+                          )
+                        else if (contact.isFictional)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppTheme.pinnedAmber
+                                  .withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Text(
+                              'Fictional Profile',
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                                color: AppTheme.pinnedAmber,
+                              ),
+                            ),
+                          ),
                         if (contact.availability.isNotEmpty)
                           Container(
                             padding: const EdgeInsets.symmetric(
@@ -243,38 +290,40 @@ class ContactCard extends StatelessWidget {
                     Row(
                       children: [
                         Icon(
-                          contact.hasPhone
-                              ? Icons.phone_rounded
-                              : Icons.pending_outlined,
+                          isPlaceholder
+                              ? Icons.phone_disabled_rounded
+                              : Icons.phone_rounded,
                           size: 16,
-                          color: contact.hasPhone
-                              ? accent
-                              : colors.onSurfaceVariant,
+                          color: isPlaceholder
+                              ? colors.onSurfaceVariant
+                              : accent,
                         ),
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
                             contact.hasPhone
-                                ? (contact.alternatePhone.isEmpty
-                                    ? contact.phone
-                                    : '${contact.phone}  ·  ${contact.alternatePhone}')
+                                ? (isPlaceholder
+                                    ? '${contact.phone} · Inactive'
+                                    : (contact.alternatePhone.isEmpty
+                                        ? contact.phone
+                                        : '${contact.phone}  ·  ${contact.alternatePhone}'))
                                 : 'Contact details pending',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.bodyMedium?.copyWith(
-                              fontWeight: contact.hasPhone
-                                  ? FontWeight.w700
-                                  : FontWeight.w500,
-                              fontStyle: contact.hasPhone
-                                  ? FontStyle.normal
-                                  : FontStyle.italic,
-                              color: contact.hasPhone
-                                  ? colors.onSurface
-                                  : colors.onSurfaceVariant,
+                              fontWeight: isPlaceholder
+                                  ? FontWeight.w600
+                                  : FontWeight.w700,
+                              fontStyle: isPlaceholder
+                                  ? FontStyle.italic
+                                  : FontStyle.normal,
+                              color: isPlaceholder
+                                  ? colors.onSurfaceVariant
+                                  : colors.onSurface,
                             ),
                           ),
                         ),
-                        if (contact.hasPhone) ...[
+                        if (!isPlaceholder && contact.hasPhone) ...[
                           const SizedBox(width: 8),
                           FilledButton.tonalIcon(
                             onPressed: onCopyPhone,
@@ -287,13 +336,25 @@ class ContactCard extends StatelessWidget {
                             icon: const Icon(Icons.copy_rounded, size: 15),
                             label: const Text('Copy'),
                           ),
+                        ] else if (onTap != null) ...[
+                          const SizedBox(width: 8),
+                          Text(
+                            'View Profile',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                              color: colors.primary,
+                            ),
+                          ),
                         ],
                       ],
                     ),
                   ],
                 ),
               ),
-        ],
+            ],
+          ),
+        ),
       ),
     );
   }

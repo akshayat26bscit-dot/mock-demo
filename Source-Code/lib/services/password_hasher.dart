@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
-/// Offline local-demo password hasher with per-user random salt and
+/// Offline local password hasher with per-user random salt and
 /// constant-time verification. Avoids storing raw passwords on device.
 /// Note: Production deployments should authenticate through a backend API
 /// using a standard server-side password KDF (such as Argon2id or scrypt).

@@ -23,7 +23,7 @@ void main() {
   }
 
   AuthController signedInAuth(UserRole role) {
-    final users = AuthStorage.seedDemoAccounts();
+    final users = AuthStorage.seedDefaultAccounts();
     final current = users.firstWhere((u) => u.role == role);
     return AuthController(
       initialUsers: users,
@@ -44,7 +44,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    final auth = AuthController(initialUsers: AuthStorage.seedDemoAccounts());
+    final auth = AuthController(initialUsers: AuthStorage.seedDefaultAccounts());
     await tester.pumpWidget(
       ConnectaCommunityApp(
         controller: seededController(),
@@ -505,5 +505,18 @@ void main() {
     expect(find.text('Carpentry (4)'), findsOneWidget);
     expect(find.text('General Maintenance (5)'), findsOneWidget);
     expect(find.text('Add Provider'), findsNothing);
+    expect(find.text('Fictional Profile'), findsWidgets);
+
+    // Open an individual fictional provider profile.
+    await tester.tap(find.text('Plumbing (2)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Karthik Subramanian'), findsOneWidget);
+    await tester.tap(find.text('Karthik Subramanian'));
+    await tester.pumpAndSettle();
+    expect(find.text('Provider Profile'), findsOneWidget);
+    expect(find.text('Fictional Profile'), findsOneWidget);
+    expect(find.text('00000 00001'), findsOneWidget);
+    expect(find.text('Inactive'), findsOneWidget);
+    expect(find.text('Copy'), findsNothing);
   });
 }

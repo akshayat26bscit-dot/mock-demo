@@ -38,7 +38,7 @@ void main() {
       expect(Validators.confirmPassword('Valid@123', 'Valid@123'), isNull);
       expect(Validators.confirmPassword('Other@123', 'Valid@123'), isNotNull);
 
-      expect(Validators.loginIdentifier('user@connecta-demo.example'), isNull);
+      expect(Validators.loginIdentifier('user@connecta-senjerimalai.example'), isNull);
       expect(Validators.loginIdentifier('90000 10001'), isNull);
       expect(Validators.loginIdentifier('123'), isNotNull);
     });
@@ -50,7 +50,7 @@ void main() {
       final ownResident = residents.firstWhere((r) => r.id == 'res-109');
       final otherResident = residents.firstWhere((r) => r.id == 'res-101');
 
-      final residentUser = AuthStorage.seedDemoAccounts()
+      final residentUser = AuthStorage.seedDefaultAccounts()
           .firstWhere((u) => u.role == UserRole.resident);
       const residentPerms = RolePermissions(UserRole.resident);
       expect(residentPerms.canAddResident, isFalse);
@@ -99,7 +99,7 @@ void main() {
 
       final reg = await auth.register(
         fullName: 'Ananya Krishnan',
-        email: 'ananya@connecta-demo.example',
+        email: 'ananya@connecta-senjerimalai.example',
         phone: '90000 15555',
         block: AppConstants.blocks[0],
         doorNumber: 'a-115',
@@ -115,7 +115,7 @@ void main() {
 
       final duplicate = await auth.register(
         fullName: 'Duplicate User',
-        email: 'ANANYA@connecta-demo.example',
+        email: 'ANANYA@connecta-senjerimalai.example',
         phone: '90000 16666',
         block: AppConstants.blocks[1],
         doorNumber: 'B-200',
@@ -130,7 +130,7 @@ void main() {
 
       for (var i = 0; i < AppConstants.maxFailedLoginAttempts; i++) {
         final fail = await auth.login(
-          identifier: 'admin@connecta-demo.example',
+          identifier: 'admin@connecta-senjerimalai.example',
           password: 'WrongPassword@1',
         );
         expect(fail.success, isFalse);
@@ -138,7 +138,7 @@ void main() {
       expect(auth.isLockedOut, isTrue);
 
       final blocked = await auth.login(
-        identifier: 'admin@connecta-demo.example',
+        identifier: 'admin@connecta-senjerimalai.example',
         password: 'Admin@123',
       );
       expect(blocked.success, isFalse);

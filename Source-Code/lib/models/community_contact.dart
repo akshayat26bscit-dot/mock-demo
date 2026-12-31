@@ -10,7 +10,11 @@ class CommunityContact {
     this.alternatePhone = '',
     this.availability = 'Daily, 9 AM - 6 PM',
     this.locationNote = '',
+    this.profileBio = '',
+    this.serviceArea = 'Buildings 1-3 & Rental Building',
     this.isEmergency = false,
+    this.isFictional = false,
+    this.isVerified = false,
   }) : communityLocation = AppConstants.location;
 
   final String id;
@@ -21,10 +25,22 @@ class CommunityContact {
   final String alternatePhone;
   final String availability;
   final String locationNote;
+  final String profileBio;
+  final String serviceArea;
   final bool isEmergency;
+  final bool isFictional;
+  final bool isVerified;
   final String communityLocation;
 
   bool get hasPhone => phone.trim().isNotEmpty;
+
+  bool get isInactivePlaceholder {
+    if (isVerified) return false;
+    final digits = phone.replaceAll(RegExp(r'[^0-9]'), '');
+    return digits.isEmpty || digits.startsWith('00000');
+  }
+
+  bool get hasVerifiedPhone => isVerified && hasPhone && !isInactivePlaceholder;
 
   bool matchesQuery(String rawQuery) {
     final query = rawQuery.trim().toLowerCase();
@@ -37,6 +53,8 @@ class CommunityContact {
       alternatePhone,
       availability,
       locationNote,
+      profileBio,
+      serviceArea,
     ].join(' ').toLowerCase();
     return haystack.contains(query);
   }
@@ -50,7 +68,11 @@ class CommunityContact {
     String? alternatePhone,
     String? availability,
     String? locationNote,
+    String? profileBio,
+    String? serviceArea,
     bool? isEmergency,
+    bool? isFictional,
+    bool? isVerified,
   }) {
     return CommunityContact(
       id: id ?? this.id,
@@ -61,7 +83,11 @@ class CommunityContact {
       alternatePhone: alternatePhone ?? this.alternatePhone,
       availability: availability ?? this.availability,
       locationNote: locationNote ?? this.locationNote,
+      profileBio: profileBio ?? this.profileBio,
+      serviceArea: serviceArea ?? this.serviceArea,
       isEmergency: isEmergency ?? this.isEmergency,
+      isFictional: isFictional ?? this.isFictional,
+      isVerified: isVerified ?? this.isVerified,
     );
   }
 
@@ -75,7 +101,11 @@ class CommunityContact {
       'alternatePhone': alternatePhone,
       'availability': availability,
       'locationNote': locationNote,
+      'profileBio': profileBio,
+      'serviceArea': serviceArea,
       'isEmergency': isEmergency,
+      'isFictional': isFictional,
+      'isVerified': isVerified,
       'communityLocation': AppConstants.location,
     };
   }
@@ -88,7 +118,8 @@ class CommunityContact {
     if (name.isEmpty) return null;
 
     final rawId = (map['id'] ?? '').toString().trim();
-    final category = (map['category'] ?? 'General Maintenance').toString().trim();
+    final category =
+        (map['category'] ?? 'General Maintenance').toString().trim();
     final roleOrService = (map['roleOrService'] ?? 'Community Service')
         .toString()
         .trim();
@@ -105,7 +136,13 @@ class CommunityContact {
       alternatePhone: (map['alternatePhone'] ?? '').toString().trim(),
       availability: (map['availability'] ?? '').toString().trim(),
       locationNote: (map['locationNote'] ?? '').toString().trim(),
+      profileBio: (map['profileBio'] ?? '').toString().trim(),
+      serviceArea: (map['serviceArea'] ?? 'Buildings 1-3 & Rental Building')
+          .toString()
+          .trim(),
       isEmergency: map['isEmergency'] == true || category == 'Security',
+      isFictional: map['isFictional'] == true,
+      isVerified: map['isVerified'] == true,
     );
   }
 }

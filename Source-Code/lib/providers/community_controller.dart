@@ -235,6 +235,13 @@ class CommunityController extends ChangeNotifier {
     return null;
   }
 
+  CommunityContact? contactById(String id) {
+    for (final contact in _contacts) {
+      if (contact.id == id) return contact;
+    }
+    return null;
+  }
+
   List<CommunityContact> filteredContacts({
     String query = '',
     String? category,

@@ -15,7 +15,7 @@ void main() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
   });
 
-  test('defines 7 service categories totaling exactly 36 providers', () {
+  test('defines 7 service categories totaling 36 fictional provider profiles', () {
     expect(ServiceCatalog.totalCategories, 7);
     expect(ServiceCatalog.totalProviders, 36);
     expect(ServiceCatalog.categories.length, 7);
@@ -35,45 +35,52 @@ void main() {
     expect(countFor('Carpentry'), 4);
     expect(countFor('General Maintenance'), 5);
 
-    expect(
-      2 + 5 + 4 + 10 + 6 + 4 + 5,
-      36,
-    );
+    // Every profile has a unique name, fictional flag, inactive placeholder
+    // contact number, availability schedule, and profile bio — with zero "demo" labels.
+    final uniqueNames = providers.map((p) => p.name).toSet();
+    final uniquePhones = providers.map((p) => p.phone).toSet();
+    expect(uniqueNames.length, 36);
+    expect(uniquePhones.length, 36);
 
-    // No fabricated personal phone numbers on initial slots.
-    expect(providers.every((p) => p.phone.isEmpty), isTrue);
-    expect(
-      providers.every((p) => p.communityLocation == AppConstants.location),
-      isTrue,
-    );
+    for (final p in providers) {
+      expect(p.isFictional, isTrue);
+      expect(p.isVerified, isFalse);
+      expect(p.isInactivePlaceholder, isTrue);
+      expect(p.hasVerifiedPhone, isFalse);
+      expect(p.phone.startsWith('00000 '), isTrue);
+      expect(p.availability, isNotEmpty);
+      expect(p.profileBio, isNotEmpty);
+      expect(p.communityLocation, AppConstants.location);
+      expect(p.name.toLowerCase().contains('demo'), isFalse);
+      expect(p.profileBio.toLowerCase().contains('demo'), isFalse);
+      expect(p.roleOrService.toLowerCase().contains('demo'), isFalse);
+      expect(p.locationNote.toLowerCase().contains('demo'), isFalse);
+    }
   });
 
-  test('round-trips pending provider slots with empty phone and upgrades legacy contact lists', () async {
-    const slot = CommunityContact(
-      id: 'svc-plumbing-01',
-      name: 'Plumbing Provider 1',
-      category: 'Plumbing',
-      roleOrService: 'Plumbing & pipeline service',
-      phone: '',
-    );
-    final parsed = CommunityContact.fromJson(slot.toJson());
+  test('round-trips fictional profile JSON and upgrades legacy contact lists', () async {
+    final first = SeedData.initialContacts().first;
+    final parsed = CommunityContact.fromJson(first.toJson());
     expect(parsed, isNotNull);
-    expect(parsed!.hasPhone, isFalse);
+    expect(parsed!.isFictional, isTrue);
+    expect(parsed.isInactivePlaceholder, isTrue);
+    expect(parsed.profileBio, first.profileBio);
     expect(parsed.communityLocation, AppConstants.location);
 
-    // Legacy pre-Prompt-12 storage had old contact list without services36 flag.
+    // Legacy pre-Prompt-13 storage without service profiles flag upgrades cleanly.
     SharedPreferences.setMockInitialValues(<String, Object>{
       AppConstants.storageSeededKey: true,
+      AppConstants.storageServices36SeededKey: true,
       AppConstants.storageResidentsKey: jsonEncode(
         SeedData.initialResidents().map((r) => r.toJson()).toList(),
       ),
       AppConstants.storageContactsKey: jsonEncode(<Map<String, dynamic>>[
         <String, dynamic>{
           'id': 'legacy-1',
-          'name': 'Old Contact',
-          'category': 'Maintenance',
+          'name': 'Old Slot',
+          'category': 'Plumbing',
           'roleOrService': 'Legacy',
-          'phone': '90000 00001',
+          'phone': '',
         },
       ]),
     });
@@ -81,6 +88,8 @@ void main() {
     final controller = CommunityController();
     await controller.initialize();
     expect(controller.contacts.length, 36);
+    expect(controller.contacts.first.isFictional, isTrue);
+    expect(controller.contacts.first.isInactivePlaceholder, isTrue);
     expect(controller.contacts.where((c) => c.category == 'Cleaning').length, 10);
     expect(controller.contacts.where((c) => c.category == 'Security').length, 6);
   });

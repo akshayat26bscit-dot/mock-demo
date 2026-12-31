@@ -44,8 +44,11 @@ class _ContactFormSheetState extends State<ContactFormSheet> {
   late final TextEditingController _altPhoneController;
   late final TextEditingController _availabilityController;
   late final TextEditingController _locationController;
+  late final TextEditingController _serviceAreaController;
+  late final TextEditingController _profileBioController;
   late String _category;
   late bool _isEmergency;
+  late bool _isVerified;
 
   @override
   void initState() {
@@ -61,8 +64,14 @@ class _ContactFormSheetState extends State<ContactFormSheet> {
     );
     _locationController =
         TextEditingController(text: existing?.locationNote ?? '');
+    _serviceAreaController = TextEditingController(
+      text: existing?.serviceArea ?? 'Buildings 1-3 & Rental Building',
+    );
+    _profileBioController =
+        TextEditingController(text: existing?.profileBio ?? '');
     _category = existing?.category ?? AppConstants.contactCategories.first;
     _isEmergency = existing?.isEmergency ?? (_category == 'Security');
+    _isVerified = existing?.isVerified ?? false;
   }
 
   @override
@@ -73,6 +82,8 @@ class _ContactFormSheetState extends State<ContactFormSheet> {
     _altPhoneController.dispose();
     _availabilityController.dispose();
     _locationController.dispose();
+    _serviceAreaController.dispose();
+    _profileBioController.dispose();
     super.dispose();
   }
 
@@ -87,7 +98,11 @@ class _ContactFormSheetState extends State<ContactFormSheet> {
       alternatePhone: _altPhoneController.text.trim(),
       availability: _availabilityController.text.trim(),
       locationNote: _locationController.text.trim(),
+      serviceArea: _serviceAreaController.text.trim(),
+      profileBio: _profileBioController.text.trim(),
       isEmergency: _isEmergency || _category == 'Security',
+      isVerified: _isVerified,
+      isFictional: _isVerified ? false : (widget.existing?.isFictional ?? false),
     );
     Navigator.of(context).pop(contact);
   }
@@ -199,6 +214,34 @@ class _ContactFormSheetState extends State<ContactFormSheet> {
                   labelText: 'Landmark inside Senjerimalai (optional)',
                   prefixIcon: Icon(Icons.place_outlined),
                 ),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _serviceAreaController,
+                decoration: const InputDecoration(
+                  labelText: 'Service Area',
+                  prefixIcon: Icon(Icons.apartment_outlined),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _profileBioController,
+                maxLines: 3,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(
+                  labelText: 'Profile Details / Specialties',
+                  alignLabelWithHint: true,
+                ),
+              ),
+              const SizedBox(height: 8),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Verified real provider contact'),
+                subtitle: const Text(
+                  'Turns off Fictional Profile status and enables live phone copy',
+                ),
+                value: _isVerified,
+                onChanged: (val) => setState(() => _isVerified = val),
               ),
               const SizedBox(height: 8),
               SwitchListTile(

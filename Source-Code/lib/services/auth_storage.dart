@@ -21,43 +21,43 @@ class LoadedAuthData {
 }
 
 class AuthStorage {
-  /// Clearly synthetic local-demo accounts for testing all 3 RBAC roles offline.
-  static List<UserAccount> seedDemoAccounts() {
+  /// Clearly synthetic local preview accounts for testing all 3 RBAC roles offline.
+  static List<UserAccount> seedDefaultAccounts() {
     final now = DateTime.now();
     return <UserAccount>[
       _buildSeeded(
         id: 'usr-admin-1',
         fullName: 'Aravind Subramanian',
-        email: 'admin@connecta-demo.example',
+        email: 'admin@connecta-senjerimalai.example',
         phone: '90000 10001',
         block: AppConstants.blocks[0],
         doorNumber: 'A-101',
         role: UserRole.admin,
-        demoPass: 'Admin@123',
+        initialPass: 'Admin@123',
         linkedResidentId: 'res-101',
         createdAt: now.subtract(const Duration(days: 30)),
       ),
       _buildSeeded(
         id: 'usr-coord-1',
         fullName: 'Meenakshi Sundaram',
-        email: 'owner@connecta-demo.example',
+        email: 'owner@connecta-senjerimalai.example',
         phone: '90000 10004',
         block: AppConstants.blocks[1],
         doorNumber: 'B-108',
         role: UserRole.coordinator,
-        demoPass: 'Owner@123',
+        initialPass: 'Owner@123',
         linkedResidentId: 'res-107',
         createdAt: now.subtract(const Duration(days: 20)),
       ),
       _buildSeeded(
         id: 'usr-res-1',
         fullName: 'Pradeep Venkatesh',
-        email: 'resident@connecta-demo.example',
+        email: 'resident@connecta-senjerimalai.example',
         phone: '90000 10005',
         block: AppConstants.blocks[2],
         doorNumber: 'C-101',
         role: UserRole.resident,
-        demoPass: 'Resident@123',
+        initialPass: 'Resident@123',
         linkedResidentId: 'res-109',
         createdAt: now.subtract(const Duration(days: 10)),
       ),
@@ -72,7 +72,7 @@ class AuthStorage {
     required String block,
     required String doorNumber,
     required UserRole role,
-    required String demoPass,
+    required String initialPass,
     required String linkedResidentId,
     required DateTime createdAt,
   }) {
@@ -86,7 +86,7 @@ class AuthStorage {
       doorNumber: doorNumber,
       role: role,
       passwordSalt: salt,
-      passwordHash: PasswordHasher.hashPassword(demoPass, salt),
+      passwordHash: PasswordHasher.hashPassword(initialPass, salt),
       linkedResidentId: linkedResidentId,
       createdAt: createdAt,
     );
@@ -98,13 +98,13 @@ class AuthStorage {
 
     List<UserAccount> users;
     if (!isSeeded) {
-      users = seedDemoAccounts();
+      users = seedDefaultAccounts();
       await saveUsers(users);
       await prefs.setBool(AppConstants.storageAuthSeededKey, true);
     } else {
       users = _decodeUsers(prefs.getString(AppConstants.storageUsersKey));
       if (users.isEmpty) {
-        users = seedDemoAccounts();
+        users = seedDefaultAccounts();
         await saveUsers(users);
       }
     }
