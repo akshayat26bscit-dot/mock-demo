@@ -2,7 +2,7 @@ import '../core/app_constants.dart';
 import '../models/community_contact.dart';
 import '../models/resident.dart';
 
-/// Sample synthetic community data for Coimbatore - Senjerimalai.
+/// Sample synthetic community data for Coimbatore-Senjerimalai.
 /// All phone numbers and emails are clearly fictional placeholder entries.
 abstract final class SeedData {
   static List<Resident> initialResidents() {

@@ -25,11 +25,13 @@ class ImportResult {
     required this.residents,
     required this.contacts,
     required this.skippedCount,
+    this.normalizedLocationCount = 0,
   });
 
   final List<Resident> residents;
   final List<CommunityContact> contacts;
   final int skippedCount;
+  final int normalizedLocationCount;
 }
 
 class DirectoryStorage {
@@ -95,6 +97,9 @@ class DirectoryStorage {
     final payload = <String, dynamic>{
       'app': AppConstants.appName,
       'community': AppConstants.location,
+      'district': AppConstants.fixedDistrict,
+      'village': AppConstants.fixedVillage,
+      'locationLocked': AppConstants.isLocationLocked,
       'version': AppConstants.appVersion,
       'exportedAt': DateTime.now().toIso8601String(),
       'residents': residents.map((r) => r.toJson()).toList(growable: false),
@@ -137,8 +142,15 @@ class DirectoryStorage {
     final residents = <Resident>[];
     final contacts = <CommunityContact>[];
     var skipped = 0;
+    var normalizedLocationCount = 0;
 
     for (final entry in rawResidents) {
+      if (entry is Map) {
+        final incomingLoc = (entry['communityLocation'] ?? '').toString().trim();
+        if (incomingLoc.isNotEmpty && incomingLoc != AppConstants.location) {
+          normalizedLocationCount++;
+        }
+      }
       final parsed = Resident.fromJson(entry);
       if (parsed != null) {
         residents.add(parsed);
@@ -148,6 +160,12 @@ class DirectoryStorage {
     }
 
     for (final entry in rawContacts) {
+      if (entry is Map) {
+        final incomingLoc = (entry['communityLocation'] ?? '').toString().trim();
+        if (incomingLoc.isNotEmpty && incomingLoc != AppConstants.location) {
+          normalizedLocationCount++;
+        }
+      }
       final parsed = CommunityContact.fromJson(entry);
       if (parsed != null) {
         contacts.add(parsed);
@@ -166,6 +184,7 @@ class DirectoryStorage {
       residents: residents,
       contacts: contacts,
       skippedCount: skipped,
+      normalizedLocationCount: normalizedLocationCount,
     );
   }
 

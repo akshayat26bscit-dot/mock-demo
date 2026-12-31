@@ -4,7 +4,12 @@ abstract final class AppConstants {
   static const String appName = 'Connecta-Community';
   static const String appShortName = 'Connecta';
   static const String communityName = 'Senjerimalai Residential Community';
-  static const String location = 'Coimbatore - Senjerimalai';
+  static const String location = 'Coimbatore-Senjerimalai';
+  static const String fixedDistrict = 'Coimbatore';
+  static const String fixedVillage = 'Senjerimalai';
+  static const String fixedState = 'Tamil Nadu';
+  static const String fixedPincode = '641671';
+  static const bool isLocationLocked = true;
   static const String locationDetail =
       'Senjerimalai, Sulur Taluk, Coimbatore, Tamil Nadu - 641671';
   static const String officeHours = 'Mon - Sat, 9:00 AM - 6:00 PM';

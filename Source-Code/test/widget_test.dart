@@ -131,6 +131,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Add Resident'), findsOneWidget);
+    expect(find.text('Coimbatore-Senjerimalai'), findsOneWidget);
+    expect(find.text('Fixed'), findsOneWidget);
+    expect(find.text('Select Village'), findsNothing);
+    expect(find.text('Select Location'), findsNothing);
+    expect(find.text('Select Community'), findsNothing);
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
 
@@ -156,6 +161,8 @@ void main() {
     await tester.tap(find.text('Community'));
     await tester.pumpAndSettle();
     expect(find.text('Community & Settings'), findsOneWidget);
+    expect(find.text('Coimbatore-Senjerimalai'), findsOneWidget);
+    expect(find.text('Fixed'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Dark'),
       200,

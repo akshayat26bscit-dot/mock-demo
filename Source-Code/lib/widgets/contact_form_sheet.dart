@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/app_constants.dart';
 import '../models/community_contact.dart';
 import '../utils/validators.dart';
+import 'fixed_location_banner.dart';
 
 class ContactFormSheet extends StatefulWidget {
   const ContactFormSheet({
@@ -111,7 +112,12 @@ class _ContactFormSheetState extends State<ContactFormSheet> {
                       fontWeight: FontWeight.w800,
                     ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 10),
+              const Align(
+                alignment: Alignment.centerLeft,
+                child: FixedLocationBanner(compact: true),
+              ),
+              const SizedBox(height: 14),
               TextFormField(
                 controller: _nameController,
                 textCapitalization: TextCapitalization.words,
@@ -190,7 +196,7 @@ class _ContactFormSheetState extends State<ContactFormSheet> {
               TextFormField(
                 controller: _locationController,
                 decoration: const InputDecoration(
-                  labelText: 'Location / Landmark (optional)',
+                  labelText: 'Landmark inside Senjerimalai (optional)',
                   prefixIcon: Icon(Icons.place_outlined),
                 ),
               ),

@@ -389,7 +389,7 @@ class _DesktopSidebarShell extends StatelessWidget {
                           ),
                           SizedBox(height: 6),
                           Text(
-                            'Coimbatore - Senjerimalai directory stored locally on device.',
+                            'Coimbatore-Senjerimalai directory stored locally on device.',
                             style: TextStyle(
                               color: Colors.white70,
                               fontSize: 11.5,

@@ -6,6 +6,7 @@ import '../models/resident.dart';
 import '../providers/community_controller.dart';
 import '../theme/app_theme.dart';
 import '../utils/validators.dart';
+import '../widgets/fixed_location_banner.dart';
 
 class ResidentFormScreen extends StatefulWidget {
   const ResidentFormScreen({
@@ -239,7 +240,12 @@ class _ResidentFormScreenState extends State<ResidentFormScreen> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 14),
+                  const FixedLocationBanner(
+                    helperText:
+                        'Assigned permanently to this resident record. No village or location selection is required.',
+                  ),
+                  const SizedBox(height: 14),
                   _FormSectionCard(
                     icon: Icons.person_rounded,
                     title: 'Basic Information',

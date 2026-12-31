@@ -181,5 +181,62 @@ void main() {
       expect(result.residents.length, controller.totalResidents);
       expect(result.contacts.length, controller.contacts.length);
     });
+
+    test('permanently locks community location to Coimbatore-Senjerimalai', () async {
+      expect(AppConstants.location, 'Coimbatore-Senjerimalai');
+      expect(AppConstants.isLocationLocked, isTrue);
+
+      final residentFromOtherCity = Resident.fromJson(<String, dynamic>{
+        'id': 'res-ext-1',
+        'fullName': 'Test Resident',
+        'phone': '90000 18888',
+        'block': AppConstants.blocks.first,
+        'doorNumber': 'A-999',
+        'communityLocation': 'Pollachi',
+      });
+      expect(residentFromOtherCity, isNotNull);
+      expect(residentFromOtherCity!.communityLocation, 'Coimbatore-Senjerimalai');
+      expect(
+        residentFromOtherCity.toJson()['communityLocation'],
+        'Coimbatore-Senjerimalai',
+      );
+
+      final contactFromOtherCity = CommunityContact.fromJson(<String, dynamic>{
+        'id': 'cnt-ext-1',
+        'name': 'External Service',
+        'phone': '90000 28888',
+        'communityLocation': 'Chennai',
+      });
+      expect(contactFromOtherCity, isNotNull);
+      expect(contactFromOtherCity!.communityLocation, 'Coimbatore-Senjerimalai');
+
+      final controller = CommunityController(
+        storage: DirectoryStorage(),
+        initialResidents: SeedData.initialResidents(),
+        initialContacts: SeedData.initialContacts(),
+      );
+      expect(controller.communityLocation, 'Coimbatore-Senjerimalai');
+      expect(controller.isLocationLocked, isTrue);
+
+      final importResult = await controller.importBackupJson('''
+        {
+          "residents": [
+            {
+              "id": "res-imp-loc",
+              "fullName": "Locked Location Member",
+              "phone": "90000 17777",
+              "block": "Block A - Hill View",
+              "doorNumber": "A-777",
+              "communityLocation": "Madurai"
+            }
+          ]
+        }
+      ''');
+      expect(importResult.normalizedLocationCount, 1);
+      expect(
+        controller.residentById('res-imp-loc')?.communityLocation,
+        'Coimbatore-Senjerimalai',
+      );
+    });
   });
 }

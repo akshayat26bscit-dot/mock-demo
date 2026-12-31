@@ -153,6 +153,11 @@ class ResidentDetailScreen extends StatelessWidget {
           icon: Icons.home_work_rounded,
           title: 'Household & Community Details',
           children: [
+            const _DetailRow(
+              icon: Icons.lock_rounded,
+              label: 'Community Location (Fixed)',
+              value: AppConstants.location,
+            ),
             _DetailRow(
               icon: Icons.apartment_rounded,
               label: 'Block / Zone',

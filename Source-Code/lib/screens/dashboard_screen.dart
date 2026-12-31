@@ -96,6 +96,12 @@ class DashboardScreen extends StatelessWidget {
                                     ),
                                   ),
                                 ),
+                                const SizedBox(width: 4),
+                                Icon(
+                                  Icons.lock_rounded,
+                                  size: 13,
+                                  color: colors.primary,
+                                ),
                               ],
                             ),
                           ],

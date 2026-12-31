@@ -5,6 +5,7 @@ import '../core/app_constants.dart';
 import '../providers/community_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/brand_logo.dart';
+import '../widgets/fixed_location_banner.dart';
 
 class CommunityScreen extends StatelessWidget {
   const CommunityScreen({
@@ -168,7 +169,12 @@ class CommunityScreen extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               const Divider(height: 1),
-              const SizedBox(height: 8),
+              const SizedBox(height: 12),
+              const FixedLocationBanner(
+                helperText:
+                    'Permanently locked for this app. Users are never asked to choose a village, location, or community.',
+              ),
+              const SizedBox(height: 10),
               _InfoTile(
                 icon: Icons.schedule_rounded,
                 label: 'Office Hours',
@@ -576,11 +582,14 @@ class _ImportBackupDialogState extends State<_ImportBackupDialog> {
       nav.pop();
       final skippedNote =
           result.skippedCount > 0 ? ' (${result.skippedCount} skipped)' : '';
+      final normalizedNote = result.normalizedLocationCount > 0
+          ? ' · ${result.normalizedLocationCount} locked to ${AppConstants.location}'
+          : '';
       widget.hostMessenger.showSnackBar(
         SnackBar(
           content: Text(
             'Imported ${result.residents.length} residents & '
-            '${result.contacts.length} contacts$skippedNote',
+            '${result.contacts.length} contacts$skippedNote$normalizedNote',
           ),
         ),
       );

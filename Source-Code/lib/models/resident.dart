@@ -1,3 +1,5 @@
+import '../core/app_constants.dart';
+
 class Resident {
   const Resident({
     required this.id,
@@ -20,7 +22,7 @@ class Resident {
     this.isVerified = false,
     this.isActive = true,
     this.isFavorite = false,
-  });
+  }) : communityLocation = AppConstants.location;
 
   final String id;
   final String fullName;
@@ -30,6 +32,7 @@ class Resident {
   final String residencyType;
   final String role;
   final DateTime updatedAt;
+  final String communityLocation;
   final String email;
   final String altPhone;
   final String occupation;
@@ -61,6 +64,7 @@ class Resident {
 
     final haystack = <String>[
       fullName,
+      communityLocation,
       phone,
       altPhone,
       email,
@@ -148,6 +152,7 @@ class Resident {
       'doorNumber': doorNumber,
       'residencyType': residencyType,
       'role': role,
+      'communityLocation': AppConstants.location,
       'updatedAt': updatedAt.toIso8601String(),
       'email': email,
       'altPhone': altPhone,

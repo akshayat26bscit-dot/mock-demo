@@ -29,6 +29,8 @@ class CommunityController extends ChangeNotifier {
   int _idCounter = 0;
 
   bool get isLoaded => _isLoaded;
+  String get communityLocation => AppConstants.location;
+  bool get isLocationLocked => AppConstants.isLocationLocked;
   ThemeMode get themeMode => _themeMode;
   DirectoryFilter get filter => _filter;
 

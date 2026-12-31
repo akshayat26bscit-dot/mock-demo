@@ -1,3 +1,5 @@
+import '../core/app_constants.dart';
+
 class CommunityContact {
   const CommunityContact({
     required this.id,
@@ -9,7 +11,7 @@ class CommunityContact {
     this.availability = 'Daily, 9 AM - 6 PM',
     this.locationNote = '',
     this.isEmergency = false,
-  });
+  }) : communityLocation = AppConstants.location;
 
   final String id;
   final String name;
@@ -20,6 +22,7 @@ class CommunityContact {
   final String availability;
   final String locationNote;
   final bool isEmergency;
+  final String communityLocation;
 
   bool matchesQuery(String rawQuery) {
     final query = rawQuery.trim().toLowerCase();
@@ -71,6 +74,7 @@ class CommunityContact {
       'availability': availability,
       'locationNote': locationNote,
       'isEmergency': isEmergency,
+      'communityLocation': AppConstants.location,
     };
   }
 
