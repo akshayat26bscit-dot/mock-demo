@@ -8,6 +8,7 @@ import '../screens/announcements_screen.dart';
 import '../screens/building_ownership_screen.dart';
 import '../screens/category_providers_screen.dart';
 import '../screens/emergency_help_screen.dart';
+import '../screens/how_it_works_screen.dart';
 import '../screens/issue_portal_screen.dart';
 import '../screens/provider_detail_screen.dart';
 import '../screens/rental_building_screen.dart';
@@ -126,6 +127,21 @@ abstract final class AppRoutes {
           controller: controller,
           authController: authController,
           category: category,
+        ),
+      ),
+    );
+  }
+
+  static Future<void> openHowItWorks(
+    BuildContext context, {
+    required CommunityController controller,
+    required AuthController authController,
+  }) {
+    return Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => HowItWorksScreen(
+          controller: controller,
+          authController: authController,
         ),
       ),
     );

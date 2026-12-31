@@ -533,6 +533,50 @@ class DashboardScreen extends StatelessWidget {
                       ),
                     ),
                   ),
+                  const SizedBox(height: 12),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: colors.surface,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: AppTheme.cardBorderColor(context),
+                      ),
+                      boxShadow: AppTheme.softShadow(context),
+                    ),
+                    child: ListTile(
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 4,
+                      ),
+                      leading: Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: colors.primaryContainer,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(
+                          Icons.help_outline_rounded,
+                          color: colors.primary,
+                        ),
+                      ),
+                      title: const Text(
+                        'How It Works & Support',
+                        style: TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                      subtitle: const Text(
+                        'Guides for login, directory, calling, complaints, announcements & help',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => AppRoutes.openHowItWorks(
+                        context,
+                        controller: controller,
+                        authController: authController,
+                      ),
+                    ),
+                  ),
                   const SizedBox(height: 26),
                   if (isDesktop)
                     Row(

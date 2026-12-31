@@ -524,6 +524,23 @@ class CommunityScreen extends StatelessWidget {
               ),
               const Divider(height: 1),
               ListTile(
+                leading: const Icon(Icons.help_outline_rounded),
+                title: const Text(
+                  'How It Works & Support',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+                subtitle: const Text(
+                  'Permanent guide for every feature, FAQs & community office support',
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => AppRoutes.openHowItWorks(
+                  context,
+                  controller: controller,
+                  authController: authController,
+                ),
+              ),
+              const Divider(height: 1),
+              ListTile(
                 leading: const Icon(Icons.school_outlined),
                 title: const Text(
                   'View App Tutorial',

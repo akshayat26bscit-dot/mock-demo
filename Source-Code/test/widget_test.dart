@@ -1010,4 +1010,50 @@ void main() {
     expect(startController.tutorialCompleted, isTrue);
     expect(find.text('Welcome Back'), findsOneWidget);
   });
+
+  testWidgets('How It Works & Support explains all 6 workflows and includes FAQs and office desk', (tester) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      ConnectaCommunityApp(
+        controller: seededController(),
+        authController: signedInAuth(UserRole.resident),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('How It Works'), findsOneWidget);
+    await tester.tap(find.text('How It Works'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('How It Works & Support'), findsOneWidget);
+    expect(find.text('1. Registration & Login'), findsOneWidget);
+    expect(find.text('2. Community Directory Usage'), findsOneWidget);
+    expect(find.text('3. Service Provider Calling'), findsOneWidget);
+    expect(find.text('4. Complaint Submission'), findsOneWidget);
+    expect(find.text('5. Complaint Tracking'), findsOneWidget);
+    expect(find.text('6. Community Announcements'), findsOneWidget);
+    expect(find.text('Replay Welcome Tutorial'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('Help & Support'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Help & Support'), findsOneWidget);
+    expect(
+      find.text('Why are resident and owner phone numbers hidden?'),
+      findsOneWidget,
+    );
+    await tester.scrollUntilVisible(
+      find.text('Senjerimalai Community Office Desk'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Senjerimalai Community Office Desk'), findsOneWidget);
+  });
 }

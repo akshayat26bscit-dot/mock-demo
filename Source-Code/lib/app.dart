@@ -4,6 +4,7 @@ import 'core/app_constants.dart';
 import 'models/apartment_structure.dart';
 import 'providers/auth_controller.dart';
 import 'providers/community_controller.dart';
+import 'routes/app_routes.dart';
 import 'screens/apartments_screen.dart';
 import 'screens/auth_gate_screen.dart';
 import 'screens/community_screen.dart';
@@ -439,6 +440,18 @@ class _DesktopSidebarShell extends StatelessWidget {
                     ),
                   ),
                   const Spacer(),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                    child: OutlinedButton.icon(
+                      onPressed: () => AppRoutes.openHowItWorks(
+                        context,
+                        controller: controller,
+                        authController: authController,
+                      ),
+                      icon: const Icon(Icons.help_outline_rounded, size: 18),
+                      label: const Text('How It Works'),
+                    ),
+                  ),
                   if (user != null)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
