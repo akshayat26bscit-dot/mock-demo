@@ -1,0 +1,38 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../models/resident.dart';
+import '../providers/community_controller.dart';
+import '../screens/resident_detail_screen.dart';
+import '../screens/resident_form_screen.dart';
+
+abstract final class AppRoutes {
+  static Future<void> openResidentDetail(
+    BuildContext context, {
+    required CommunityController controller,
+    required String residentId,
+  }) {
+    return Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => ResidentDetailScreen(
+          controller: controller,
+          residentId: residentId,
+        ),
+      ),
+    );
+  }
+
+  static Future<Resident?> openResidentForm(
+    BuildContext context, {
+    required CommunityController controller,
+    Resident? existing,
+  }) {
+    return Navigator.of(context).push<Resident>(
+      MaterialPageRoute<Resident>(
+        builder: (_) => ResidentFormScreen(
+          controller: controller,
+          existing: existing,
+        ),
+      ),
+    );
+  }
+}

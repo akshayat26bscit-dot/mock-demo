@@ -1,0 +1,232 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../core/app_constants.dart';
+import '../models/community_contact.dart';
+import '../utils/validators.dart';
+
+class ContactFormSheet extends StatefulWidget {
+  const ContactFormSheet({
+    super.key,
+    required this.contactId,
+    this.existing,
+  });
+
+  final String contactId;
+  final CommunityContact? existing;
+
+  static Future<CommunityContact?> show(
+    BuildContext context, {
+    required String contactId,
+    CommunityContact? existing,
+  }) {
+    return showModalBottomSheet<CommunityContact>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (_) => ContactFormSheet(
+        contactId: contactId,
+        existing: existing,
+      ),
+    );
+  }
+
+  @override
+  State<ContactFormSheet> createState() => _ContactFormSheetState();
+}
+
+class _ContactFormSheetState extends State<ContactFormSheet> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _nameController;
+  late final TextEditingController _roleController;
+  late final TextEditingController _phoneController;
+  late final TextEditingController _altPhoneController;
+  late final TextEditingController _availabilityController;
+  late final TextEditingController _locationController;
+  late String _category;
+  late bool _isEmergency;
+
+  @override
+  void initState() {
+    super.initState();
+    final existing = widget.existing;
+    _nameController = TextEditingController(text: existing?.name ?? '');
+    _roleController = TextEditingController(text: existing?.roleOrService ?? '');
+    _phoneController = TextEditingController(text: existing?.phone ?? '');
+    _altPhoneController =
+        TextEditingController(text: existing?.alternatePhone ?? '');
+    _availabilityController = TextEditingController(
+      text: existing?.availability ?? 'Daily, 9 AM - 6 PM',
+    );
+    _locationController =
+        TextEditingController(text: existing?.locationNote ?? '');
+    _category = existing?.category ?? AppConstants.contactCategories.first;
+    _isEmergency = existing?.isEmergency ?? (_category == 'Emergency');
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _roleController.dispose();
+    _phoneController.dispose();
+    _altPhoneController.dispose();
+    _availabilityController.dispose();
+    _locationController.dispose();
+    super.dispose();
+  }
+
+  void _save() {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    final contact = CommunityContact(
+      id: widget.existing?.id ?? widget.contactId,
+      name: _nameController.text.trim(),
+      category: _category,
+      roleOrService: _roleController.text.trim(),
+      phone: _phoneController.text.trim(),
+      alternatePhone: _altPhoneController.text.trim(),
+      availability: _availabilityController.text.trim(),
+      locationNote: _locationController.text.trim(),
+      isEmergency: _isEmergency || _category == 'Emergency',
+    );
+    Navigator.of(context).pop(contact);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isEditing = widget.existing != null;
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, 4, 20, bottomInset + 20),
+      child: SingleChildScrollView(
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                isEditing ? 'Edit Contact' : 'Add Essential Contact',
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _nameController,
+                textCapitalization: TextCapitalization.words,
+                decoration: const InputDecoration(
+                  labelText: 'Contact / Service Name *',
+                  prefixIcon: Icon(Icons.person_outline),
+                ),
+                validator: (value) =>
+                    Validators.requiredText(value, 'contact name'),
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                initialValue: AppConstants.contactCategories.contains(_category)
+                    ? _category
+                    : AppConstants.contactCategories.first,
+                decoration: const InputDecoration(
+                  labelText: 'Category *',
+                  prefixIcon: Icon(Icons.category_outlined),
+                ),
+                items: AppConstants.contactCategories
+                    .map(
+                      (cat) => DropdownMenuItem<String>(
+                        value: cat,
+                        child: Text(cat),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (value) {
+                  if (value == null) return;
+                  setState(() {
+                    _category = value;
+                    if (value == 'Emergency') _isEmergency = true;
+                  });
+                },
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _roleController,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(
+                  labelText: 'Role / Service Description *',
+                  prefixIcon: Icon(Icons.work_outline),
+                ),
+                validator: (value) =>
+                    Validators.requiredText(value, 'role or service'),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _phoneController,
+                keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(
+                  labelText: 'Primary Phone *',
+                  prefixIcon: Icon(Icons.phone_outlined),
+                ),
+                validator: (value) => Validators.phone(value),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _altPhoneController,
+                keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(
+                  labelText: 'Alternate Phone (optional)',
+                  prefixIcon: Icon(Icons.phone_in_talk_outlined),
+                ),
+                validator: (value) => Validators.phone(value, required: false),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _availabilityController,
+                decoration: const InputDecoration(
+                  labelText: 'Availability Hours',
+                  prefixIcon: Icon(Icons.schedule_outlined),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _locationController,
+                decoration: const InputDecoration(
+                  labelText: 'Location / Landmark (optional)',
+                  prefixIcon: Icon(Icons.place_outlined),
+                ),
+              ),
+              const SizedBox(height: 8),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Pin as emergency contact'),
+                subtitle: const Text('Shows at the top of the contacts list'),
+                value: _isEmergency || _category == 'Emergency',
+                onChanged: _category == 'Emergency'
+                    ? null
+                    : (val) => setState(() => _isEmergency = val),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      child: const Text('Cancel'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: _save,
+                      icon: const Icon(Icons.save_outlined),
+                      label: Text(isEditing ? 'Update' : 'Save Contact'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

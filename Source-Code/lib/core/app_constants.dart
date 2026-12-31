@@ -1,0 +1,63 @@
+abstract final class AppConstants {
+  static const String appName = 'Connecta-Community';
+  static const String appShortName = 'Connecta';
+  static const String communityName = 'Senjerimalai Residential Community';
+  static const String location = 'Coimbatore - Senjerimalai';
+  static const String locationDetail = 'Senjerimalai, Sulur Taluk, Coimbatore, Tamil Nadu - 641671';
+  static const String officeHours = 'Mon - Sat, 9:00 AM - 6:00 PM';
+  static const String officeEmail = 'office@connecta-senjerimalai.example';
+  static const String officePhone = '0422 200 0100';
+  static const String appVersion = '1.0.0';
+
+  static const String storageResidentsKey = 'connecta_residents_v1';
+  static const String storageContactsKey = 'connecta_contacts_v1';
+  static const String storageThemeModeKey = 'connecta_theme_mode_v1';
+  static const String storageSeededKey = 'connecta_seeded_v1';
+
+  static const List<String> blocks = [
+    'Block A - Hill View',
+    'Block B - Coconut Grove',
+    'Block C - Temple Road',
+    'Block D - Lake Side',
+    'Block E - Main Avenue',
+  ];
+
+  static const List<String> residencyTypes = [
+    'Owner',
+    'Tenant',
+    'Family Member',
+    'Caretaker',
+  ];
+
+  static const List<String> memberRoles = [
+    'Resident',
+    'President',
+    'Secretary',
+    'Treasurer',
+    'Block Rep',
+    'Volunteer',
+    'Security',
+  ];
+
+  static const List<String> bloodGroups = [
+    'A+',
+    'A-',
+    'B+',
+    'B-',
+    'O+',
+    'O-',
+    'AB+',
+    'AB-',
+  ];
+
+  static const List<String> contactCategories = [
+    'Emergency',
+    'Committee',
+    'Medical',
+    'Utilities',
+    'Maintenance',
+  ];
+
+  static const double tabletBreakpoint = 720;
+  static const double maxContentWidth = 1040;
+}

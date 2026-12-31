@@ -1,0 +1,374 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../core/app_constants.dart';
+import '../models/community_contact.dart';
+import '../models/directory_filter.dart';
+import '../models/resident.dart';
+import '../services/directory_storage.dart';
+import '../services/seed_data.dart';
+
+class CommunityController extends ChangeNotifier {
+  CommunityController({
+    DirectoryStorage? storage,
+    List<Resident>? initialResidents,
+    List<CommunityContact>? initialContacts,
+    ThemeMode initialThemeMode = ThemeMode.system,
+  })  : _storage = storage ?? DirectoryStorage(),
+        _residents = List<Resident>.from(initialResidents ?? const <Resident>[]),
+        _contacts =
+            List<CommunityContact>.from(initialContacts ?? const <CommunityContact>[]),
+        _themeMode = initialThemeMode,
+        _isLoaded = initialResidents != null || initialContacts != null;
+
+  final DirectoryStorage _storage;
+  List<Resident> _residents;
+  List<CommunityContact> _contacts;
+  DirectoryFilter _filter = const DirectoryFilter();
+  ThemeMode _themeMode;
+  bool _isLoaded;
+  int _idCounter = 0;
+
+  bool get isLoaded => _isLoaded;
+  ThemeMode get themeMode => _themeMode;
+  DirectoryFilter get filter => _filter;
+
+  List<Resident> get residents => List<Resident>.unmodifiable(_residents);
+  List<CommunityContact> get contacts =>
+      List<CommunityContact>.unmodifiable(_contacts);
+
+  int get totalResidents => _residents.length;
+  int get totalHouseholds =>
+      _residents.map((r) => '${r.block}|${r.doorNumber.toUpperCase()}').toSet().length;
+  int get totalPeopleCount =>
+      _residents.fold<int>(0, (sum, r) => sum + r.familyCount);
+  int get verifiedCount => _residents.where((r) => r.isVerified).length;
+  int get activeCount => _residents.where((r) => r.isActive).length;
+  int get ownerCount => _residents.where((r) => r.residencyType == 'Owner').length;
+  int get tenantCount => _residents.where((r) => r.residencyType == 'Tenant').length;
+  int get committeeCount => _residents.where((r) => r.isCommitteeMember).length;
+  int get favoriteCount => _residents.where((r) => r.isFavorite).length;
+  int get emergencyContactCount => _contacts.where((c) => c.isEmergency).length;
+
+  List<String> get availableBlocks {
+    final blocks = <String>{...AppConstants.blocks};
+    for (final resident in _residents) {
+      blocks.add(resident.block);
+    }
+    return blocks.toList()..sort();
+  }
+
+  Map<String, int> get blockCounts {
+    final counts = <String, int>{};
+    for (final block in availableBlocks) {
+      counts[block] = 0;
+    }
+    for (final resident in _residents) {
+      counts[resident.block] = (counts[resident.block] ?? 0) + 1;
+    }
+    return counts;
+  }
+
+  List<Resident> get recentlyUpdatedResidents {
+    final sorted = List<Resident>.from(_residents)
+      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    return sorted.take(5).toList(growable: false);
+  }
+
+  List<Resident> get favoriteResidents {
+    final sorted = _residents.where((r) => r.isFavorite).toList()
+      ..sort((a, b) => a.fullName.toLowerCase().compareTo(b.fullName.toLowerCase()));
+    return sorted;
+  }
+
+  List<Resident> get filteredResidents {
+    final matches = _residents.where((resident) {
+      if (_filter.block != null && resident.block != _filter.block) {
+        return false;
+      }
+      if (_filter.residencyType != null &&
+          resident.residencyType != _filter.residencyType) {
+        return false;
+      }
+      if (_filter.role != null && resident.role != _filter.role) {
+        return false;
+      }
+      if (_filter.bloodGroup != null &&
+          resident.bloodGroup != _filter.bloodGroup) {
+        return false;
+      }
+      if (_filter.verifiedOnly && !resident.isVerified) {
+        return false;
+      }
+      if (_filter.favoritesOnly && !resident.isFavorite) {
+        return false;
+      }
+      if (_filter.committeeOnly && !resident.isCommitteeMember) {
+        return false;
+      }
+      if (_filter.activeOnly && !resident.isActive) {
+        return false;
+      }
+      return resident.matchesQuery(_filter.query);
+    }).toList();
+
+    switch (_filter.sortBy) {
+      case DirectorySortOption.nameAsc:
+        matches.sort(
+          (a, b) => a.fullName.toLowerCase().compareTo(b.fullName.toLowerCase()),
+        );
+      case DirectorySortOption.nameDesc:
+        matches.sort(
+          (a, b) => b.fullName.toLowerCase().compareTo(a.fullName.toLowerCase()),
+        );
+      case DirectorySortOption.unitAsc:
+        matches.sort((a, b) {
+          final blockCmp = a.block.toLowerCase().compareTo(b.block.toLowerCase());
+          if (blockCmp != 0) return blockCmp;
+          return a.doorNumber.toLowerCase().compareTo(b.doorNumber.toLowerCase());
+        });
+      case DirectorySortOption.recentFirst:
+        matches.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    }
+
+    return matches;
+  }
+
+  Resident? residentById(String id) {
+    for (final resident in _residents) {
+      if (resident.id == id) return resident;
+    }
+    return null;
+  }
+
+  List<CommunityContact> filteredContacts({
+    String query = '',
+    String? category,
+  }) {
+    final result = _contacts.where((contact) {
+      if (category != null && category != 'All' && contact.category != category) {
+        return false;
+      }
+      return contact.matchesQuery(query);
+    }).toList();
+
+    result.sort((a, b) {
+      if (a.isEmergency != b.isEmergency) {
+        return a.isEmergency ? -1 : 1;
+      }
+      final catCmp = a.category.compareTo(b.category);
+      if (catCmp != 0) return catCmp;
+      return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+    });
+    return result;
+  }
+
+  Future<void> initialize() async {
+    final loaded = await _storage.load();
+    _residents = loaded.residents;
+    _contacts = loaded.contacts;
+    _themeMode = loaded.themeMode;
+    _isLoaded = true;
+    notifyListeners();
+  }
+
+  String generateResidentId() {
+    _idCounter++;
+    return 'res-${DateTime.now().microsecondsSinceEpoch}-$_idCounter';
+  }
+
+  String generateContactId() {
+    _idCounter++;
+    return 'cnt-${DateTime.now().microsecondsSinceEpoch}-$_idCounter';
+  }
+
+  void updateSearchQuery(String query) {
+    if (_filter.query == query) return;
+    _filter = _filter.copyWith(query: query);
+    notifyListeners();
+  }
+
+  void updateFilter(DirectoryFilter nextFilter) {
+    _filter = nextFilter;
+    notifyListeners();
+  }
+
+  void filterByBlock(String? block) {
+    _filter = block == null
+        ? _filter.copyWith(clearBlock: true)
+        : _filter.copyWith(block: block);
+    notifyListeners();
+  }
+
+  void toggleVerifiedFilter() {
+    _filter = _filter.copyWith(verifiedOnly: !_filter.verifiedOnly);
+    notifyListeners();
+  }
+
+  void toggleFavoritesFilter() {
+    _filter = _filter.copyWith(favoritesOnly: !_filter.favoritesOnly);
+    notifyListeners();
+  }
+
+  void toggleCommitteeFilter() {
+    _filter = _filter.copyWith(committeeOnly: !_filter.committeeOnly);
+    notifyListeners();
+  }
+
+  void toggleGroupByBlock() {
+    _filter = _filter.copyWith(groupByBlock: !_filter.groupByBlock);
+    notifyListeners();
+  }
+
+  void clearFilters() {
+    _filter = _filter.clearFacets();
+    notifyListeners();
+  }
+
+  Future<void> addResident(Resident resident) async {
+    _residents.add(resident.copyWith(updatedAt: DateTime.now()));
+    notifyListeners();
+    await _storage.saveResidents(_residents);
+  }
+
+  Future<void> updateResident(Resident updated) async {
+    final index = _residents.indexWhere((r) => r.id == updated.id);
+    if (index == -1) return;
+    _residents[index] = updated.copyWith(updatedAt: DateTime.now());
+    notifyListeners();
+    await _storage.saveResidents(_residents);
+  }
+
+  Future<Resident?> deleteResident(String id) async {
+    final index = _residents.indexWhere((r) => r.id == id);
+    if (index == -1) return null;
+    final removed = _residents.removeAt(index);
+    notifyListeners();
+    await _storage.saveResidents(_residents);
+    return removed;
+  }
+
+  Future<void> restoreResident(Resident resident) async {
+    final exists = _residents.any((r) => r.id == resident.id);
+    if (exists) return;
+    _residents.add(resident);
+    notifyListeners();
+    await _storage.saveResidents(_residents);
+  }
+
+  Future<void> toggleFavorite(String id) async {
+    final index = _residents.indexWhere((r) => r.id == id);
+    if (index == -1) return;
+    final current = _residents[index];
+    _residents[index] = current.copyWith(isFavorite: !current.isFavorite);
+    notifyListeners();
+    await _storage.saveResidents(_residents);
+  }
+
+  Future<void> toggleVerified(String id) async {
+    final index = _residents.indexWhere((r) => r.id == id);
+    if (index == -1) return;
+    final current = _residents[index];
+    _residents[index] = current.copyWith(
+      isVerified: !current.isVerified,
+      updatedAt: DateTime.now(),
+    );
+    notifyListeners();
+    await _storage.saveResidents(_residents);
+  }
+
+  Future<void> toggleActive(String id) async {
+    final index = _residents.indexWhere((r) => r.id == id);
+    if (index == -1) return;
+    final current = _residents[index];
+    _residents[index] = current.copyWith(
+      isActive: !current.isActive,
+      updatedAt: DateTime.now(),
+    );
+    notifyListeners();
+    await _storage.saveResidents(_residents);
+  }
+
+  Future<void> addContact(CommunityContact contact) async {
+    _contacts.add(contact);
+    notifyListeners();
+    await _storage.saveContacts(_contacts);
+  }
+
+  Future<void> updateContact(CommunityContact updated) async {
+    final index = _contacts.indexWhere((c) => c.id == updated.id);
+    if (index == -1) return;
+    _contacts[index] = updated;
+    notifyListeners();
+    await _storage.saveContacts(_contacts);
+  }
+
+  Future<CommunityContact?> deleteContact(String id) async {
+    final index = _contacts.indexWhere((c) => c.id == id);
+    if (index == -1) return null;
+    final removed = _contacts.removeAt(index);
+    notifyListeners();
+    await _storage.saveContacts(_contacts);
+    return removed;
+  }
+
+  Future<void> setThemeMode(ThemeMode mode) async {
+    if (_themeMode == mode) return;
+    _themeMode = mode;
+    notifyListeners();
+    await _storage.saveThemeMode(mode);
+  }
+
+  String exportBackupJson() {
+    return _storage.exportBundleJson(
+      residents: _residents,
+      contacts: _contacts,
+    );
+  }
+
+  Future<ImportResult> importBackupJson(
+    String rawJson, {
+    bool replaceExisting = false,
+  }) async {
+    final parsed = _storage.parseImportJson(rawJson);
+
+    if (replaceExisting) {
+      if (parsed.residents.isNotEmpty) {
+        _residents = List<Resident>.from(parsed.residents);
+      }
+      if (parsed.contacts.isNotEmpty) {
+        _contacts = List<CommunityContact>.from(parsed.contacts);
+      }
+    } else {
+      for (final incoming in parsed.residents) {
+        final existingIdx = _residents.indexWhere((r) => r.id == incoming.id);
+        if (existingIdx == -1) {
+          _residents.add(incoming);
+        } else {
+          _residents[existingIdx] = incoming;
+        }
+      }
+      for (final incoming in parsed.contacts) {
+        final existingIdx = _contacts.indexWhere((c) => c.id == incoming.id);
+        if (existingIdx == -1) {
+          _contacts.add(incoming);
+        } else {
+          _contacts[existingIdx] = incoming;
+        }
+      }
+    }
+
+    notifyListeners();
+    await _storage.saveResidents(_residents);
+    await _storage.saveContacts(_contacts);
+    return parsed;
+  }
+
+  Future<void> resetSampleData() async {
+    _residents = SeedData.initialResidents();
+    _contacts = SeedData.initialContacts();
+    _filter = const DirectoryFilter();
+    notifyListeners();
+    await _storage.saveResidents(_residents);
+    await _storage.saveContacts(_contacts);
+  }
+}
