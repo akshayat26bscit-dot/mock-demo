@@ -405,6 +405,17 @@ class _ApartmentsScreenState extends State<ApartmentsScreen> {
                           ),
                         ),
                         const SizedBox(height: 16),
+                        _SeparateRentalBanner(
+                          occupiedCount: widget.controller.occupiedRentalCount,
+                          vacantCount: widget.controller.vacantRentalCount,
+                          totalHouses: widget.controller.rentalHouses.length,
+                          onOpen: () => AppRoutes.openRentalBuilding(
+                            context,
+                            controller: widget.controller,
+                            authController: widget.authController,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
                         if (sections.isEmpty)
                           EmptyState(
                             icon: Icons.apartment_rounded,
@@ -778,6 +789,85 @@ class _FlatTile extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _SeparateRentalBanner extends StatelessWidget {
+  const _SeparateRentalBanner({
+    required this.occupiedCount,
+    required this.vacantCount,
+    required this.totalHouses,
+    required this.onOpen,
+  });
+
+  final int occupiedCount;
+  final int vacantCount;
+  final int totalHouses;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: colors.primary.withValues(alpha: 0.3)),
+        boxShadow: AppTheme.softShadow(context),
+      ),
+      padding: const EdgeInsets.all(15),
+      child: Wrap(
+        spacing: 12,
+        runSpacing: 12,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        alignment: WrapAlignment.spaceBetween,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: colors.primaryContainer,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(Icons.home_work_rounded, color: colors.primary),
+              ),
+              const SizedBox(width: 12),
+              Flexible(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Separate Rental Building ($totalHouses Houses)',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '$occupiedCount Occupied · $vacantCount Vacant (R-1 to R-6)',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          FilledButton.tonalIcon(
+            onPressed: onOpen,
+            icon: const Icon(Icons.open_in_new_rounded, size: 17),
+            label: const Text('Open Rental Building'),
+          ),
+        ],
       ),
     );
   }

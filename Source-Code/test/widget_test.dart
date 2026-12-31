@@ -230,6 +230,35 @@ void main() {
     expect(find.text('C-101'), findsOneWidget);
   });
 
+  testWidgets('displays separate Rental Building with 6 houses (3 occupied, 3 vacant)', (tester) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      ConnectaCommunityApp(
+        controller: seededController(),
+        authController: signedInAuth(UserRole.admin),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Flats'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Open Rental Building'), findsOneWidget);
+    await tester.tap(find.text('Open Rental Building'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Rental Building (6 Houses)'), findsOneWidget);
+    expect(find.text('6 Houses'), findsOneWidget);
+    expect(find.text('3 Occupied'), findsOneWidget);
+    expect(find.text('3 Vacant'), findsOneWidget);
+    expect(find.text('R-1'), findsOneWidget);
+    expect(find.text('R-6'), findsOneWidget);
+    expect(find.text('Enter Family'), findsNWidgets(3));
+  });
+
   testWidgets('renders tablet navigation rail on medium screens', (tester) async {
     tester.view.physicalSize = const Size(900, 768);
     tester.view.devicePixelRatio = 1.0;

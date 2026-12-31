@@ -291,6 +291,49 @@ class DashboardScreen extends StatelessWidget {
                         },
                       ),
                     ),
+                  const SizedBox(height: 14),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: colors.surface,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: AppTheme.cardBorderColor(context),
+                      ),
+                      boxShadow: AppTheme.softShadow(context),
+                    ),
+                    child: ListTile(
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 4,
+                      ),
+                      leading: Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: colors.primaryContainer,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(
+                          Icons.home_work_rounded,
+                          color: colors.primary,
+                        ),
+                      ),
+                      title: const Text(
+                        'Rental Building (6 Houses)',
+                        style: TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                      subtitle: Text(
+                        '${controller.occupiedRentalCount} Occupied · '
+                        '${controller.vacantRentalCount} Vacant (R-1 to R-6)',
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => AppRoutes.openRentalBuilding(
+                        context,
+                        controller: controller,
+                        authController: authController,
+                      ),
+                    ),
+                  ),
                   const SizedBox(height: 26),
                   if (isDesktop)
                     Row(

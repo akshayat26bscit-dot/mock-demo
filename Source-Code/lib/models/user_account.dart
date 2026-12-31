@@ -61,6 +61,8 @@ class RolePermissions {
 
   bool get canManageFlatOwnership => role == UserRole.admin;
 
+  bool get canManageRentals => role == UserRole.admin;
+
   bool canEditResident(UserAccount user, Resident resident) {
     if (canEditAnyResident) return true;
     if (user.linkedResidentId.isNotEmpty &&

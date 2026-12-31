@@ -2,6 +2,7 @@ import '../core/app_constants.dart';
 import '../models/apartment_structure.dart';
 import '../models/community_contact.dart';
 import '../models/flat_ownership.dart';
+import '../models/rental_house.dart';
 import '../models/resident.dart';
 
 /// Sample synthetic community data for Coimbatore-Senjerimalai.
@@ -395,5 +396,24 @@ abstract final class SeedData {
     }
 
     return records;
+  }
+
+  /// Separate Rental Building containing 6 houses:
+  /// - Houses R-1, R-2, R-3: Occupied (ready for the administrator to manage
+  ///   the 3 actual rented family records)
+  /// - Houses R-4, R-5, R-6: Vacant
+  static List<RentalHouse> initialRentalHouses() {
+    final now = DateTime.now();
+    return List<RentalHouse>.generate(RentalHouse.totalHouses, (index) {
+      final num = index + 1;
+      return RentalHouse(
+        houseCode: 'R-$num',
+        houseNumber: num,
+        status: index < 3
+            ? RentalHouseStatus.occupied
+            : RentalHouseStatus.vacant,
+        updatedAt: now,
+      );
+    });
   }
 }

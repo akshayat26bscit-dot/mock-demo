@@ -4,6 +4,7 @@ import '../core/app_constants.dart';
 import '../models/community_contact.dart';
 import '../models/directory_filter.dart';
 import '../models/flat_ownership.dart';
+import '../models/rental_house.dart';
 import '../models/resident.dart';
 import '../services/directory_storage.dart';
 import '../services/seed_data.dart';
@@ -14,6 +15,7 @@ class CommunityController extends ChangeNotifier {
     List<Resident>? initialResidents,
     List<CommunityContact>? initialContacts,
     List<FlatOwnershipRecord>? initialFlatOwnership,
+    List<RentalHouse>? initialRentalHouses,
     ThemeMode initialThemeMode = ThemeMode.system,
   })  : _storage = storage ?? DirectoryStorage(),
         _residents = List<Resident>.from(initialResidents ?? const <Resident>[]),
@@ -25,15 +27,25 @@ class CommunityController extends ChangeNotifier {
                   ? SeedData.initialFlatOwnership()
                   : const <FlatOwnershipRecord>[]),
         ),
+        _rentalHouses = List<RentalHouse>.from(
+          initialRentalHouses ??
+              ((initialResidents != null ||
+                      initialContacts != null ||
+                      initialFlatOwnership != null)
+                  ? SeedData.initialRentalHouses()
+                  : const <RentalHouse>[]),
+        ),
         _themeMode = initialThemeMode,
         _isLoaded = initialResidents != null ||
             initialContacts != null ||
-            initialFlatOwnership != null;
+            initialFlatOwnership != null ||
+            initialRentalHouses != null;
 
   final DirectoryStorage _storage;
   List<Resident> _residents;
   List<CommunityContact> _contacts;
   List<FlatOwnershipRecord> _flatOwnership;
+  List<RentalHouse> _rentalHouses;
   DirectoryFilter _filter = const DirectoryFilter();
   ThemeMode _themeMode;
   bool _isLoaded;
@@ -50,6 +62,24 @@ class CommunityController extends ChangeNotifier {
       List<CommunityContact>.unmodifiable(_contacts);
   List<FlatOwnershipRecord> get flatOwnership =>
       List<FlatOwnershipRecord>.unmodifiable(_flatOwnership);
+  List<RentalHouse> get rentalHouses =>
+      List<RentalHouse>.unmodifiable(
+        List<RentalHouse>.from(_rentalHouses)
+          ..sort((a, b) => a.houseNumber.compareTo(b.houseNumber)),
+      );
+
+  int get occupiedRentalCount => _rentalHouses.where((h) => h.isOccupied).length;
+  int get vacantRentalCount => _rentalHouses.where((h) => h.isVacant).length;
+  int get enteredRentalFamiliesCount =>
+      _rentalHouses.where((h) => h.isOccupied && h.hasFamilyDetails).length;
+
+  RentalHouse? rentalHouseByCode(String code) {
+    final target = code.trim().toUpperCase();
+    for (final house in _rentalHouses) {
+      if (house.houseCode.toUpperCase() == target) return house;
+    }
+    return null;
+  }
 
   FlatOwnershipRecord? ownershipForUnit(String unitCode) {
     final target = unitCode.trim().toUpperCase();
@@ -216,6 +246,7 @@ class CommunityController extends ChangeNotifier {
     _residents = loaded.residents;
     _contacts = loaded.contacts;
     _flatOwnership = loaded.flatOwnership;
+    _rentalHouses = loaded.rentalHouses;
     _themeMode = loaded.themeMode;
     _isLoaded = true;
     notifyListeners();
@@ -391,6 +422,36 @@ class CommunityController extends ChangeNotifier {
     await saveFlatOwnership(cleared);
   }
 
+  Future<void> saveRentalHouse(RentalHouse house) async {
+    final normalized = house.copyWith(updatedAt: DateTime.now());
+    final index = _rentalHouses.indexWhere(
+      (item) => item.houseCode.toUpperCase() == normalized.houseCode.toUpperCase(),
+    );
+    if (index == -1) {
+      _rentalHouses.add(normalized);
+    } else {
+      _rentalHouses[index] = normalized;
+    }
+    notifyListeners();
+    await _storage.saveRentalHouses(_rentalHouses);
+  }
+
+  Future<void> clearRentalFamily(
+    String houseCode, {
+    RentalHouseStatus nextStatus = RentalHouseStatus.vacant,
+  }) async {
+    final existing = rentalHouseByCode(houseCode);
+    if (existing == null) return;
+    await saveRentalHouse(
+      RentalHouse(
+        houseCode: existing.houseCode,
+        houseNumber: existing.houseNumber,
+        status: nextStatus,
+        updatedAt: DateTime.now(),
+      ),
+    );
+  }
+
   Future<void> setThemeMode(ThemeMode mode) async {
     if (_themeMode == mode) return;
     _themeMode = mode;
@@ -403,6 +464,7 @@ class CommunityController extends ChangeNotifier {
       residents: _residents,
       contacts: _contacts,
       flatOwnership: _flatOwnership,
+      rentalHouses: _rentalHouses,
     );
   }
 
@@ -421,6 +483,9 @@ class CommunityController extends ChangeNotifier {
       }
       if (parsed.flatOwnership.isNotEmpty) {
         _flatOwnership = List<FlatOwnershipRecord>.from(parsed.flatOwnership);
+      }
+      if (parsed.rentalHouses.isNotEmpty) {
+        _rentalHouses = List<RentalHouse>.from(parsed.rentalHouses);
       }
     } else {
       for (final incoming in parsed.residents) {
@@ -449,12 +514,23 @@ class CommunityController extends ChangeNotifier {
           _flatOwnership[existingIdx] = incoming;
         }
       }
+      for (final incoming in parsed.rentalHouses) {
+        final existingIdx = _rentalHouses.indexWhere(
+          (h) => h.houseCode.toUpperCase() == incoming.houseCode.toUpperCase(),
+        );
+        if (existingIdx == -1) {
+          _rentalHouses.add(incoming);
+        } else {
+          _rentalHouses[existingIdx] = incoming;
+        }
+      }
     }
 
     notifyListeners();
     await _storage.saveResidents(_residents);
     await _storage.saveContacts(_contacts);
     await _storage.saveFlatOwnership(_flatOwnership);
+    await _storage.saveRentalHouses(_rentalHouses);
     return parsed;
   }
 
@@ -462,10 +538,12 @@ class CommunityController extends ChangeNotifier {
     _residents = SeedData.initialResidents();
     _contacts = SeedData.initialContacts();
     _flatOwnership = SeedData.initialFlatOwnership();
+    _rentalHouses = SeedData.initialRentalHouses();
     _filter = const DirectoryFilter();
     notifyListeners();
     await _storage.saveResidents(_residents);
     await _storage.saveContacts(_contacts);
     await _storage.saveFlatOwnership(_flatOwnership);
+    await _storage.saveRentalHouses(_rentalHouses);
   }
 }

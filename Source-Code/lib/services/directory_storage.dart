@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../core/app_constants.dart';
 import '../models/community_contact.dart';
 import '../models/flat_ownership.dart';
+import '../models/rental_house.dart';
 import '../models/resident.dart';
 import 'seed_data.dart';
 
@@ -14,12 +15,14 @@ class LoadedDirectoryData {
     required this.residents,
     required this.contacts,
     required this.flatOwnership,
+    required this.rentalHouses,
     required this.themeMode,
   });
 
   final List<Resident> residents;
   final List<CommunityContact> contacts;
   final List<FlatOwnershipRecord> flatOwnership;
+  final List<RentalHouse> rentalHouses;
   final ThemeMode themeMode;
 }
 
@@ -29,12 +32,14 @@ class ImportResult {
     required this.contacts,
     required this.skippedCount,
     this.flatOwnership = const <FlatOwnershipRecord>[],
+    this.rentalHouses = const <RentalHouse>[],
     this.normalizedLocationCount = 0,
   });
 
   final List<Resident> residents;
   final List<CommunityContact> contacts;
   final List<FlatOwnershipRecord> flatOwnership;
+  final List<RentalHouse> rentalHouses;
   final int skippedCount;
   final int normalizedLocationCount;
 }
@@ -110,12 +115,38 @@ class DirectoryStorage {
       }
     }
 
+    final isRentalsSeeded =
+        prefs.getBool(AppConstants.storageRentalsSeededKey) ?? false;
+    List<RentalHouse> rentalHouses;
+    if (!isRentalsSeeded) {
+      rentalHouses = SeedData.initialRentalHouses();
+      await saveRentalHouses(rentalHouses);
+    } else {
+      rentalHouses = _decodeRentalHouses(
+        prefs.getString(AppConstants.storageRentalHousesKey),
+      );
+      if (rentalHouses.isEmpty) {
+        rentalHouses = SeedData.initialRentalHouses();
+        await saveRentalHouses(rentalHouses);
+      }
+    }
+
     return LoadedDirectoryData(
       residents: residents,
       contacts: contacts,
       flatOwnership: flatOwnership,
+      rentalHouses: rentalHouses,
       themeMode: themeMode,
     );
+  }
+
+  Future<void> saveRentalHouses(List<RentalHouse> houses) async {
+    final prefs = await SharedPreferences.getInstance();
+    final encoded = jsonEncode(
+      houses.map((item) => item.toJson()).toList(growable: false),
+    );
+    await prefs.setString(AppConstants.storageRentalHousesKey, encoded);
+    await prefs.setBool(AppConstants.storageRentalsSeededKey, true);
   }
 
   Future<void> saveFlatOwnership(List<FlatOwnershipRecord> records) async {
@@ -154,6 +185,7 @@ class DirectoryStorage {
     required List<Resident> residents,
     required List<CommunityContact> contacts,
     List<FlatOwnershipRecord> flatOwnership = const <FlatOwnershipRecord>[],
+    List<RentalHouse> rentalHouses = const <RentalHouse>[],
   }) {
     final payload = <String, dynamic>{
       'app': AppConstants.appName,
@@ -167,6 +199,8 @@ class DirectoryStorage {
       'contacts': contacts.map((c) => c.toJson()).toList(growable: false),
       'flatOwnership':
           flatOwnership.map((o) => o.toJson()).toList(growable: false),
+      'rentalHouses':
+          rentalHouses.map((h) => h.toJson()).toList(growable: false),
     };
     return const JsonEncoder.withIndent('  ').convert(payload);
   }
@@ -181,6 +215,7 @@ class DirectoryStorage {
     List<dynamic> rawResidents = const <dynamic>[];
     List<dynamic> rawContacts = const <dynamic>[];
     List<dynamic> rawOwnership = const <dynamic>[];
+    List<dynamic> rawRentals = const <dynamic>[];
 
     if (decoded is List) {
       rawResidents = decoded;
@@ -195,11 +230,15 @@ class DirectoryStorage {
       if (map['flatOwnership'] is List) {
         rawOwnership = map['flatOwnership'] as List<dynamic>;
       }
+      if (map['rentalHouses'] is List) {
+        rawRentals = map['rentalHouses'] as List<dynamic>;
+      }
       if (map['residents'] is! List &&
           map['contacts'] is! List &&
-          map['flatOwnership'] is! List) {
+          map['flatOwnership'] is! List &&
+          map['rentalHouses'] is! List) {
         throw const FormatException(
-          'JSON must contain a "residents", "contacts", or "flatOwnership" list.',
+          'JSON must contain a "residents", "contacts", "flatOwnership", or "rentalHouses" list.',
         );
       }
     } else {
@@ -211,6 +250,7 @@ class DirectoryStorage {
     final residents = <Resident>[];
     final contacts = <CommunityContact>[];
     final ownership = <FlatOwnershipRecord>[];
+    final rentals = <RentalHouse>[];
     var skipped = 0;
     var normalizedLocationCount = 0;
 
@@ -259,9 +299,27 @@ class DirectoryStorage {
       }
     }
 
-    if (residents.isEmpty && contacts.isEmpty && ownership.isEmpty) {
+    for (final entry in rawRentals) {
+      if (entry is Map) {
+        final incomingLoc = (entry['communityLocation'] ?? '').toString().trim();
+        if (incomingLoc.isNotEmpty && incomingLoc != AppConstants.location) {
+          normalizedLocationCount++;
+        }
+      }
+      final parsed = RentalHouse.fromJson(entry);
+      if (parsed != null) {
+        rentals.add(parsed);
+      } else {
+        skipped++;
+      }
+    }
+
+    if (residents.isEmpty &&
+        contacts.isEmpty &&
+        ownership.isEmpty &&
+        rentals.isEmpty) {
       throw const FormatException(
-        'No valid resident, contact, or flat ownership records were found in the JSON.',
+        'No valid resident, contact, ownership, or rental records were found in the JSON.',
       );
     }
 
@@ -269,6 +327,7 @@ class DirectoryStorage {
       residents: residents,
       contacts: contacts,
       flatOwnership: ownership,
+      rentalHouses: rentals,
       skippedCount: skipped,
       normalizedLocationCount: normalizedLocationCount,
     );
@@ -319,6 +378,22 @@ class DirectoryStorage {
       return items;
     } catch (_) {
       return <FlatOwnershipRecord>[];
+    }
+  }
+
+  List<RentalHouse> _decodeRentalHouses(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return <RentalHouse>[];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return <RentalHouse>[];
+      final items = <RentalHouse>[];
+      for (final entry in decoded) {
+        final house = RentalHouse.fromJson(entry);
+        if (house != null) items.add(house);
+      }
+      return items;
+    } catch (_) {
+      return <RentalHouse>[];
     }
   }
 
