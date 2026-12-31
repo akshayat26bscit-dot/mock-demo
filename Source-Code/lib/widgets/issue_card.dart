@@ -8,11 +8,13 @@ class IssueCard extends StatelessWidget {
   const IssueCard({
     super.key,
     required this.issue,
+    this.onTrack,
     this.onUpdateStatus,
     this.onDelete,
   });
 
   final CommunityIssue issue;
+  final VoidCallback? onTrack;
   final VoidCallback? onUpdateStatus;
   final VoidCallback? onDelete;
 
@@ -292,24 +294,42 @@ class IssueCard extends StatelessWidget {
                     ),
                   ),
                 ],
-                if (onUpdateStatus != null) ...[
+                if (onTrack != null || onUpdateStatus != null) ...[
                   const SizedBox(height: 10),
                   const Divider(height: 1),
                   const SizedBox(height: 8),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: FilledButton.tonalIcon(
-                      onPressed: onUpdateStatus,
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(0, 34),
-                        visualDensity: VisualDensity.compact,
-                      ),
-                      icon: const Icon(
-                        Icons.assignment_turned_in_rounded,
-                        size: 17,
-                      ),
-                      label: const Text('Review & Assign'),
-                    ),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    alignment: WrapAlignment.end,
+                    children: [
+                      if (onTrack != null)
+                        OutlinedButton.icon(
+                          onPressed: onTrack,
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 34),
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          icon: const Icon(
+                            Icons.track_changes_rounded,
+                            size: 16,
+                          ),
+                          label: const Text('Track'),
+                        ),
+                      if (onUpdateStatus != null)
+                        FilledButton.tonalIcon(
+                          onPressed: onUpdateStatus,
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(0, 34),
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          icon: const Icon(
+                            Icons.assignment_turned_in_rounded,
+                            size: 17,
+                          ),
+                          label: const Text('Review & Assign'),
+                        ),
+                    ],
                   ),
                 ],
               ],

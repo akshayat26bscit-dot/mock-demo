@@ -4,6 +4,7 @@ import '../core/app_constants.dart';
 import '../models/community_issue.dart';
 import '../providers/auth_controller.dart';
 import '../providers/community_controller.dart';
+import '../routes/app_routes.dart';
 import '../theme/app_theme.dart';
 import '../widgets/complaint_notifications_sheet.dart';
 import '../widgets/complaint_review_sheet.dart';
@@ -60,14 +61,28 @@ class _IssuePortalScreenState extends State<IssuePortalScreen> {
   }
 
   Future<void> _openNotifications() async {
+    final user = widget.authController.currentUser;
+    if (user == null) return;
+    final canSeeCoordinator =
+        widget.authController.permissions.canReceiveComplaintNotifications;
     final selectedIssueId = await ComplaintNotificationsSheet.show(
       context,
       controller: widget.controller,
+      residentUserId: canSeeCoordinator ? null : user.id,
     );
     if (selectedIssueId == null || !mounted) return;
     final issue = widget.controller.issueById(selectedIssueId);
     if (issue == null) return;
-    await _reviewAndAssign(issue);
+    if (canSeeCoordinator) {
+      await _reviewAndAssign(issue);
+    } else {
+      await AppRoutes.openTrackComplaint(
+        context,
+        controller: widget.controller,
+        authController: widget.authController,
+        initialComplaintId: issue.displayComplaintId,
+      );
+    }
   }
 
   Future<void> _reviewAndAssign(CommunityIssue issue) async {
@@ -149,13 +164,19 @@ class _IssuePortalScreenState extends State<IssuePortalScreen> {
       ]),
       builder: (context, _) {
         final perms = widget.authController.permissions;
+        final user = widget.authController.currentUser;
         final isAdmin = perms.canAccessAdminManagement;
         final canReview = perms.canReviewComplaintsAndAssignProvider;
         final canSeeAlerts = perms.canReceiveComplaintNotifications;
-        final unreadAlerts =
-            widget.controller.unreadComplaintNotificationsCount;
+        final unreadAlerts = canSeeAlerts
+            ? widget.controller.unreadComplaintNotificationsCount
+            : (user == null
+                ? 0
+                : widget.controller.unreadResidentNotificationsCount(user.id));
         final allIssues = widget.controller.issues;
-        final openCount = widget.controller.openIssuesCount;
+        final submittedCount = widget.controller.submittedIssuesCount;
+        final underReviewCount = widget.controller.underReviewIssuesCount;
+        final assignedCount = widget.controller.providerAssignedIssuesCount;
         final inProgressCount = widget.controller.inProgressIssuesCount;
         final resolvedCount = widget.controller.resolvedIssuesCount;
         final urgentCount = widget.controller.urgentIssuesCount;
@@ -190,9 +211,11 @@ class _IssuePortalScreenState extends State<IssuePortalScreen> {
           appBar: AppBar(
             title: Text('Issue Portal (${allIssues.length})'),
             actions: [
-              if (canSeeAlerts)
+              if (user != null)
                 IconButton(
-                  tooltip: 'Coordinator complaint alerts',
+                  tooltip: canSeeAlerts
+                      ? 'Coordinator complaint alerts'
+                      : 'My status updates',
                   onPressed: _openNotifications,
                   icon: Badge(
                     isLabelVisible: unreadAlerts > 0,
@@ -283,15 +306,25 @@ class _IssuePortalScreenState extends State<IssuePortalScreen> {
                                 runSpacing: 8,
                                 children: [
                                   _HeroCountPill(
-                                    icon: Icons.radio_button_checked_rounded,
-                                    label: '$openCount Open',
+                                    icon: IssueStatus.submitted.icon,
+                                    label: '$submittedCount Submitted',
                                   ),
+                                  if (underReviewCount > 0)
+                                    _HeroCountPill(
+                                      icon: IssueStatus.underReview.icon,
+                                      label: '$underReviewCount Under Review',
+                                    ),
+                                  if (assignedCount > 0)
+                                    _HeroCountPill(
+                                      icon: IssueStatus.providerAssigned.icon,
+                                      label: '$assignedCount Assigned',
+                                    ),
                                   _HeroCountPill(
-                                    icon: Icons.autorenew_rounded,
+                                    icon: IssueStatus.inProgress.icon,
                                     label: '$inProgressCount In Progress',
                                   ),
                                   _HeroCountPill(
-                                    icon: Icons.check_circle_rounded,
+                                    icon: IssueStatus.resolved.icon,
                                     label: '$resolvedCount Resolved',
                                   ),
                                   if (urgentCount > 0)
@@ -307,14 +340,43 @@ class _IssuePortalScreenState extends State<IssuePortalScreen> {
                                 ],
                               ),
                               const SizedBox(height: 16),
-                              FilledButton.icon(
-                                onPressed: () => _openReportSheet(),
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: Colors.white,
-                                  foregroundColor: AppTheme.royalBlue,
-                                ),
-                                icon: const Icon(Icons.report_problem_rounded),
-                                label: const Text('Report New Issue'),
+                              Wrap(
+                                spacing: 10,
+                                runSpacing: 10,
+                                children: [
+                                  FilledButton.icon(
+                                    onPressed: () => _openReportSheet(),
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: Colors.white,
+                                      foregroundColor: AppTheme.royalBlue,
+                                    ),
+                                    icon: const Icon(
+                                      Icons.report_problem_rounded,
+                                    ),
+                                    label: const Text('Report New Issue'),
+                                  ),
+                                  OutlinedButton.icon(
+                                    onPressed: () =>
+                                        AppRoutes.openTrackComplaint(
+                                      context,
+                                      controller: widget.controller,
+                                      authController: widget.authController,
+                                    ),
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: Colors.white,
+                                      backgroundColor:
+                                          Colors.white.withValues(alpha: 0.14),
+                                      side: BorderSide(
+                                        color:
+                                            Colors.white.withValues(alpha: 0.65),
+                                      ),
+                                    ),
+                                    icon: const Icon(
+                                      Icons.track_changes_rounded,
+                                    ),
+                                    label: const Text('Track Complaint'),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
@@ -523,6 +585,14 @@ class _IssuePortalScreenState extends State<IssuePortalScreen> {
                                     Expanded(
                                       child: IssueCard(
                                         issue: left,
+                                        onTrack: () =>
+                                            AppRoutes.openTrackComplaint(
+                                          context,
+                                          controller: widget.controller,
+                                          authController: widget.authController,
+                                          initialComplaintId:
+                                              left.displayComplaintId,
+                                        ),
                                         onUpdateStatus: canReview
                                             ? () => _reviewAndAssign(left)
                                             : null,
@@ -536,6 +606,16 @@ class _IssuePortalScreenState extends State<IssuePortalScreen> {
                                       child: rightIdx < filtered.length
                                           ? IssueCard(
                                               issue: filtered[rightIdx],
+                                              onTrack: () =>
+                                                  AppRoutes.openTrackComplaint(
+                                                context,
+                                                controller: widget.controller,
+                                                authController:
+                                                    widget.authController,
+                                                initialComplaintId:
+                                                    filtered[rightIdx]
+                                                        .displayComplaintId,
+                                              ),
                                               onUpdateStatus: canReview
                                                   ? () => _reviewAndAssign(
                                                         filtered[rightIdx],
@@ -560,6 +640,12 @@ class _IssuePortalScreenState extends State<IssuePortalScreen> {
                               padding: const EdgeInsets.only(bottom: 12),
                               child: IssueCard(
                                 issue: issue,
+                                onTrack: () => AppRoutes.openTrackComplaint(
+                                  context,
+                                  controller: widget.controller,
+                                  authController: widget.authController,
+                                  initialComplaintId: issue.displayComplaintId,
+                                ),
                                 onUpdateStatus: canReview
                                     ? () => _reviewAndAssign(issue)
                                     : null,

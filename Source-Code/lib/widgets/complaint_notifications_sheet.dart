@@ -10,22 +10,28 @@ class ComplaintNotificationsSheet extends StatelessWidget {
   const ComplaintNotificationsSheet({
     super.key,
     required this.controller,
+    this.residentUserId,
   });
 
   final CommunityController controller;
+  final String? residentUserId;
 
-  /// Returns the selected `issueId` when a coordinator/admin taps a notification
-  /// so the caller can navigate straight to reviewing that complaint.
+  /// Returns the selected `issueId` when a user taps a notification so the
+  /// caller can jump straight to tracking or reviewing that complaint.
   static Future<String?> show(
     BuildContext context, {
     required CommunityController controller,
+    String? residentUserId,
   }) {
     return showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
-      builder: (_) => ComplaintNotificationsSheet(controller: controller),
+      builder: (_) => ComplaintNotificationsSheet(
+        controller: controller,
+        residentUserId: residentUserId,
+      ),
     );
   }
 
@@ -36,8 +42,14 @@ class ComplaintNotificationsSheet extends StatelessWidget {
       builder: (context, _) {
         final theme = Theme.of(context);
         final colors = theme.colorScheme;
-        final notifications = controller.complaintNotifications;
-        final unreadCount = controller.unreadComplaintNotificationsCount;
+        final isResidentMode =
+            residentUserId != null && residentUserId!.trim().isNotEmpty;
+        final notifications = isResidentMode
+            ? controller.residentNotificationsFor(residentUserId!)
+            : controller.complaintNotifications;
+        final unreadCount = isResidentMode
+            ? controller.unreadResidentNotificationsCount(residentUserId!)
+            : controller.unreadComplaintNotificationsCount;
 
         return SafeArea(
           child: ConstrainedBox(
@@ -71,15 +83,19 @@ class ComplaintNotificationsSheet extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Coordinator Alerts',
+                              isResidentMode
+                                  ? 'My Status Updates'
+                                  : 'Coordinator Alerts',
                               style: theme.textTheme.titleMedium?.copyWith(
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
                             Text(
                               unreadCount == 0
-                                  ? 'All complaint alerts reviewed'
-                                  : '$unreadCount unread complaint alert(s)',
+                                  ? (isResidentMode
+                                      ? 'All status updates read'
+                                      : 'All complaint alerts reviewed')
+                                  : '$unreadCount unread ${isResidentMode ? 'status update' : 'complaint alert'}(s)',
                               style: theme.textTheme.labelSmall?.copyWith(
                                 color: colors.onSurfaceVariant,
                               ),
@@ -89,7 +105,11 @@ class ComplaintNotificationsSheet extends StatelessWidget {
                       ),
                       if (unreadCount > 0)
                         TextButton(
-                          onPressed: controller.markAllNotificationsRead,
+                          onPressed: () => isResidentMode
+                              ? controller.markAllResidentNotificationsRead(
+                                  residentUserId!,
+                                )
+                              : controller.markAllNotificationsRead(),
                           child: const Text('Mark All Read'),
                         ),
                     ],
@@ -97,13 +117,16 @@ class ComplaintNotificationsSheet extends StatelessWidget {
                 ),
                 const Divider(height: 1),
                 if (notifications.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.all(24),
+                  Padding(
+                    padding: const EdgeInsets.all(24),
                     child: EmptyState(
                       icon: Icons.notifications_none_rounded,
-                      title: 'No complaint alerts yet',
-                      message:
-                          'New complaints submitted by residents will notify Owners/Coordinators and Administrators here.',
+                      title: isResidentMode
+                          ? 'No status updates yet'
+                          : 'No complaint alerts yet',
+                      message: isResidentMode
+                          ? 'You will be notified here whenever the status of one of your submitted complaints changes.'
+                          : 'New complaints submitted by residents will notify Owners/Coordinators and Administrators here.',
                     ),
                   )
                 else
@@ -117,6 +140,9 @@ class ComplaintNotificationsSheet extends StatelessWidget {
                         final note = notifications[index];
                         return _NotificationTile(
                           notification: note,
+                          actionHint: isResidentMode
+                              ? 'Tap to track complaint status'
+                              : 'Tap to review & assign provider',
                           onTap: () async {
                             final nav = Navigator.of(context);
                             await controller.markNotificationRead(note.id);
@@ -138,10 +164,12 @@ class ComplaintNotificationsSheet extends StatelessWidget {
 class _NotificationTile extends StatelessWidget {
   const _NotificationTile({
     required this.notification,
+    required this.actionHint,
     required this.onTap,
   });
 
   final ComplaintNotification notification;
+  final String actionHint;
   final VoidCallback onTap;
 
   @override
@@ -220,7 +248,7 @@ class _NotificationTile extends StatelessWidget {
                       ],
                       const SizedBox(height: 4),
                       Text(
-                        'Tap to review & assign provider',
+                        actionHint,
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: colors.primary,
                           fontWeight: FontWeight.w700,

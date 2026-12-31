@@ -227,8 +227,9 @@ class _ComplaintReviewSheetState extends State<ComplaintReviewSheet> {
                 setState(() {
                   _selectedProviderId = value ?? '';
                   if (_selectedProviderId.isNotEmpty &&
-                      _status == IssueStatus.open) {
-                    _status = IssueStatus.inProgress;
+                      (_status == IssueStatus.submitted ||
+                          _status == IssueStatus.underReview)) {
+                    _status = IssueStatus.providerAssigned;
                   }
                 });
               },

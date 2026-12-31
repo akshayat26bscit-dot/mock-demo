@@ -9,6 +9,7 @@ class ComplaintNotification {
     required this.message,
     required this.createdAt,
     this.isRead = false,
+    this.recipientUserId = '',
   }) : communityLocation = AppConstants.location;
 
   final String id;
@@ -18,7 +19,13 @@ class ComplaintNotification {
   final String message;
   final DateTime createdAt;
   final bool isRead;
+
+  /// Empty means broadcast alert for authorized Owner/Coordinator and Admin.
+  /// Non-empty means targeted status-change notification for that resident.
+  final String recipientUserId;
   final String communityLocation;
+
+  bool get isResidentNotification => recipientUserId.trim().isNotEmpty;
 
   ComplaintNotification copyWith({
     String? id,
@@ -28,6 +35,7 @@ class ComplaintNotification {
     String? message,
     DateTime? createdAt,
     bool? isRead,
+    String? recipientUserId,
   }) {
     return ComplaintNotification(
       id: id ?? this.id,
@@ -37,6 +45,7 @@ class ComplaintNotification {
       message: message ?? this.message,
       createdAt: createdAt ?? this.createdAt,
       isRead: isRead ?? this.isRead,
+      recipientUserId: recipientUserId ?? this.recipientUserId,
     );
   }
 
@@ -49,6 +58,7 @@ class ComplaintNotification {
       'message': message,
       'createdAt': createdAt.toIso8601String(),
       'isRead': isRead,
+      'recipientUserId': recipientUserId,
       'communityLocation': AppConstants.location,
     };
   }
@@ -70,6 +80,7 @@ class ComplaintNotification {
       message: (map['message'] ?? '').toString().trim(),
       createdAt: DateTime.tryParse((map['createdAt'] ?? '').toString()) ?? now,
       isRead: map['isRead'] == true,
+      recipientUserId: (map['recipientUserId'] ?? '').toString().trim(),
     );
   }
 }

@@ -471,7 +471,7 @@ class CommunityScreen extends StatelessWidget {
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
                 subtitle: Text(
-                  '${controller.openIssuesCount} open · Report plumbing, electrical, road, security & other issues',
+                  '${controller.activeIssuesCount} active · Report or track community issues',
                 ),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => AppRoutes.openIssuePortal(

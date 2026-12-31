@@ -101,7 +101,7 @@ class _IssueFormSheetState extends State<IssueFormSheet> {
       category: _category,
       description: _descriptionController.text.trim(),
       priority: _priority,
-      status: IssueStatus.open,
+      status: IssueStatus.submitted,
       locationNote: _locationController.text.trim(),
       reporterUserId: widget.reporter.id,
       reporterName: widget.reporter.fullName,

@@ -31,8 +31,16 @@ void main() {
     );
     expect(
       IssueStatus.values.map((s) => s.label).toList(),
-      <String>['Open', 'In Progress', 'Resolved'],
+      <String>[
+        'Submitted',
+        'Under Review',
+        'Provider Assigned',
+        'In Progress',
+        'Resolved',
+      ],
     );
+    // Legacy 'open' key maps cleanly to Submitted.
+    expect(IssueStatus.fromKey('open'), IssueStatus.submitted);
   });
 
   test('persists reported issues, optional photos, status updates, and backup export/import', () async {
@@ -93,20 +101,42 @@ void main() {
         controller.suggestedProvidersForIssue(IssueCategory.plumbing);
     expect(suggestedPlumbers.first.category, 'Plumbing');
 
-    // Authorized Coordinator/Admin review assigns provider and clears alert.
+    // Authorized Coordinator/Admin review assigns provider and clears alert,
+    // advancing Submitted -> Provider Assigned and notifying the resident.
     final plumber = suggestedPlumbers.first;
     await controller.reviewAndAssignIssue(
       issueId: secondSaved.id,
-      status: IssueStatus.open,
+      status: IssueStatus.submitted,
       reviewerName: 'Building Coordinator',
       assignedProvider: plumber,
       adminNote: 'Scheduled inspection tomorrow morning.',
     );
     final updatedSecond = controller.issueById(secondSaved.id)!;
-    expect(updatedSecond.status, IssueStatus.inProgress);
+    expect(updatedSecond.status, IssueStatus.providerAssigned);
     expect(updatedSecond.assignedProviderId, plumber.id);
     expect(updatedSecond.assignedProviderName, plumber.name);
     expect(updatedSecond.reviewedBy, 'Building Coordinator');
+    expect(updatedSecond.effectiveHistory.length, 2);
+    expect(controller.unreadComplaintNotificationsCount, 1);
+    expect(controller.unreadResidentNotificationsCount('usr-resident'), 1);
+
+    // Lookup by complaint ID is case-insensitive and trimmed.
+    expect(
+      controller.issueByComplaintId('  ${secondSaved.complaintId.toLowerCase()}  ')?.id,
+      secondSaved.id,
+    );
+
+    await controller.updateIssueStatus(
+      issueId: issue.id,
+      status: IssueStatus.inProgress,
+      adminNote: 'Technician on site.',
+    );
+    expect(controller.inProgressIssuesCount, 1);
+    expect(controller.unreadResidentNotificationsCount('usr-resident'), 2);
+
+    await controller.markAllResidentNotificationsRead('usr-resident');
+    expect(controller.unreadResidentNotificationsCount('usr-resident'), 0);
+    // Marking resident updates read does not clear unread coordinator alerts.
     expect(controller.unreadComplaintNotificationsCount, 1);
 
     await controller.updateIssueStatus(
@@ -115,7 +145,7 @@ void main() {
       adminNote: 'Replaced LED driver module.',
     );
     expect(controller.resolvedIssuesCount, 1);
-    expect(controller.openIssuesCount, 0);
+    expect(controller.submittedIssuesCount, 0);
     expect(controller.urgentIssuesCount, 0);
     expect(
       controller.issueById(issue.id)!.adminNote,
@@ -130,7 +160,7 @@ void main() {
       replaceExisting: true,
     );
     expect(restored.communityIssues.length, 2);
-    expect(restored.complaintNotifications.length, 2);
+    expect(restored.complaintNotifications.length, 5);
 
     final removed = await controller.deleteIssue(issue.id);
     expect(removed?.id, issue.id);
@@ -140,6 +170,7 @@ void main() {
     await controller.reportIssue(removed!, createNotification: false);
     expect(controller.issues.length, 2);
     expect(controller.complaintNotifications.length, 2);
+    expect(controller.residentNotificationsFor('usr-resident').length, 3);
   });
 
   test('normalizes foreign communityLocation on Issue JSON import', () {

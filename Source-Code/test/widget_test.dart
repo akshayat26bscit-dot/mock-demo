@@ -733,11 +733,12 @@ void main() {
 
     expect(find.text('Pothole near main entrance'), findsOneWidget);
     expect(find.text('Urgent Priority'), findsOneWidget);
-    expect(find.text('Open'), findsOneWidget);
+    expect(find.text('Submitted'), findsOneWidget);
     expect(find.textContaining('pothole_gate.jpg'), findsOneWidget);
     expect(find.textContaining('CMP-'), findsOneWidget);
     expect(find.text('Review & Assign'), findsNothing);
     expect(find.byTooltip('Coordinator complaint alerts'), findsNothing);
+    expect(find.byTooltip('My status updates'), findsOneWidget);
   });
 
   testWidgets('Coordinator receives complaint alert, reviews, and assigns suitable provider', (tester) async {
@@ -796,7 +797,71 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Assigned to Karthik Subramanian · Plumbing'), findsOneWidget);
-    expect(find.text('In Progress'), findsOneWidget);
+    expect(find.text('Provider Assigned'), findsOneWidget);
     expect(controller.unreadComplaintNotificationsCount, 0);
+    expect(controller.unreadResidentNotificationsCount('usr-res'), 1);
+  });
+
+  testWidgets('Resident tracks complaint by ID across 5 stages and receives status updates', (tester) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final residentAuth = signedInAuth(UserRole.resident);
+    final residentUser = residentAuth.currentUser!;
+    final controller = seededController();
+    final now = DateTime.now();
+
+    final saved = await controller.reportIssue(
+      CommunityIssue(
+        id: 'iss-track-test',
+        title: 'Corridor light replacement',
+        category: IssueCategory.electrical,
+        description: 'Second floor LED light is not turning on.',
+        priority: IssuePriority.medium,
+        reporterUserId: residentUser.id,
+        reporterName: residentUser.fullName,
+        reporterUnit: residentUser.unitLabel,
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+    await controller.updateIssueStatus(
+      issueId: saved.id,
+      status: IssueStatus.underReview,
+      adminNote: 'Coordinator reviewing fixture stock.',
+    );
+
+    await tester.pumpWidget(
+      ConnectaCommunityApp(
+        controller: controller,
+        authController: residentAuth,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Issue Portal'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('My status updates'));
+    await tester.pumpAndSettle();
+    expect(find.text('My Status Updates'), findsOneWidget);
+    expect(
+      find.text('Status Update: ${saved.complaintId}'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Status Update: ${saved.complaintId}'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Track Complaint'), findsOneWidget);
+    expect(find.text('Complaint Progress (5 Stages)'), findsOneWidget);
+    expect(find.text('Submitted'), findsWidgets);
+    expect(find.text('Under Review'), findsWidgets);
+    expect(find.text('Provider Assigned'), findsWidgets);
+    expect(find.text('In Progress'), findsWidgets);
+    expect(find.text('Resolved'), findsWidgets);
+    expect(find.text('Status History'), findsOneWidget);
+    expect(controller.unreadResidentNotificationsCount(residentUser.id), 0);
   });
 }

@@ -117,34 +117,57 @@ class DashboardScreen extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      if (authController
-                          .permissions.canReceiveComplaintNotifications) ...[
-                        IconButton(
-                          tooltip: 'Coordinator complaint alerts',
-                          onPressed: () async {
-                            final selected =
-                                await ComplaintNotificationsSheet.show(
-                              context,
-                              controller: controller,
+                      if (authController.currentUser != null) ...[
+                        Builder(
+                          builder: (bellContext) {
+                            final canSeeCoordinator = authController
+                                .permissions.canReceiveComplaintNotifications;
+                            final userId = authController.currentUser!.id;
+                            final unread = canSeeCoordinator
+                                ? controller.unreadComplaintNotificationsCount
+                                : controller
+                                    .unreadResidentNotificationsCount(userId);
+                            return IconButton(
+                              tooltip: canSeeCoordinator
+                                  ? 'Coordinator complaint alerts'
+                                  : 'My status updates',
+                              onPressed: () async {
+                                final selected =
+                                    await ComplaintNotificationsSheet.show(
+                                  bellContext,
+                                  controller: controller,
+                                  residentUserId:
+                                      canSeeCoordinator ? null : userId,
+                                );
+                                if (selected == null || !bellContext.mounted) {
+                                  return;
+                                }
+                                if (canSeeCoordinator) {
+                                  AppRoutes.openIssuePortal(
+                                    bellContext,
+                                    controller: controller,
+                                    authController: authController,
+                                  );
+                                } else {
+                                  final issue =
+                                      controller.issueById(selected);
+                                  AppRoutes.openTrackComplaint(
+                                    bellContext,
+                                    controller: controller,
+                                    authController: authController,
+                                    initialComplaintId:
+                                        issue?.displayComplaintId,
+                                  );
+                                }
+                              },
+                              icon: Badge(
+                                isLabelVisible: unread > 0,
+                                backgroundColor: AppTheme.emergencyRed,
+                                label: Text('$unread'),
+                                child: const Icon(Icons.notifications_outlined),
+                              ),
                             );
-                            if (selected != null && context.mounted) {
-                              AppRoutes.openIssuePortal(
-                                context,
-                                controller: controller,
-                                authController: authController,
-                              );
-                            }
                           },
-                          icon: Badge(
-                            isLabelVisible:
-                                controller.unreadComplaintNotificationsCount >
-                                    0,
-                            backgroundColor: AppTheme.emergencyRed,
-                            label: Text(
-                              '${controller.unreadComplaintNotificationsCount}',
-                            ),
-                            child: const Icon(Icons.notifications_outlined),
-                          ),
                         ),
                         const SizedBox(width: 4),
                       ],
@@ -406,8 +429,7 @@ class DashboardScreen extends StatelessWidget {
                         style: TextStyle(fontWeight: FontWeight.w800),
                       ),
                       subtitle: Text(
-                        '${controller.openIssuesCount} Open · '
-                        '${controller.inProgressIssuesCount} In Progress · '
+                        '${controller.activeIssuesCount} Active · '
                         '${controller.resolvedIssuesCount} Resolved'
                         '${controller.unassignedIssuesCount > 0 ? ' · ${controller.unassignedIssuesCount} Unassigned' : ''}',
                       ),

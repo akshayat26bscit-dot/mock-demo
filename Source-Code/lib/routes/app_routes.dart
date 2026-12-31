@@ -11,6 +11,7 @@ import '../screens/provider_detail_screen.dart';
 import '../screens/rental_building_screen.dart';
 import '../screens/resident_detail_screen.dart';
 import '../screens/resident_form_screen.dart';
+import '../screens/track_complaint_screen.dart';
 import '../screens/user_management_screen.dart';
 
 abstract final class AppRoutes {
@@ -137,6 +138,23 @@ abstract final class AppRoutes {
         builder: (_) => IssuePortalScreen(
           controller: controller,
           authController: authController,
+        ),
+      ),
+    );
+  }
+
+  static Future<void> openTrackComplaint(
+    BuildContext context, {
+    required CommunityController controller,
+    required AuthController authController,
+    String? initialComplaintId,
+  }) {
+    return Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => TrackComplaintScreen(
+          controller: controller,
+          authController: authController,
+          initialComplaintId: initialComplaintId,
         ),
       ),
     );

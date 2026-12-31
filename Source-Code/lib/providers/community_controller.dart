@@ -125,12 +125,19 @@ class CommunityController extends ChangeNotifier {
     return List<CommunityIssue>.unmodifiable(sorted);
   }
 
-  int get openIssuesCount =>
-      _issues.where((i) => i.status == IssueStatus.open).length;
+  int get submittedIssuesCount =>
+      _issues.where((i) => i.status == IssueStatus.submitted).length;
+  int get openIssuesCount => submittedIssuesCount;
+  int get underReviewIssuesCount =>
+      _issues.where((i) => i.status == IssueStatus.underReview).length;
+  int get providerAssignedIssuesCount =>
+      _issues.where((i) => i.status == IssueStatus.providerAssigned).length;
   int get inProgressIssuesCount =>
       _issues.where((i) => i.status == IssueStatus.inProgress).length;
   int get resolvedIssuesCount =>
       _issues.where((i) => i.status == IssueStatus.resolved).length;
+  int get activeIssuesCount =>
+      _issues.where((i) => i.status != IssueStatus.resolved).length;
   int get urgentIssuesCount => _issues
       .where(
         (i) =>
@@ -143,19 +150,57 @@ class CommunityController extends ChangeNotifier {
       .length;
 
   List<ComplaintNotification> get complaintNotifications {
-    final sorted = List<ComplaintNotification>.from(_notifications)
+    final sorted = _notifications
+        .where((n) => !n.isResidentNotification)
+        .toList()
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return List<ComplaintNotification>.unmodifiable(sorted);
   }
 
-  int get unreadComplaintNotificationsCount =>
-      _notifications.where((n) => !n.isRead).length;
+  int get unreadComplaintNotificationsCount => _notifications
+      .where((n) => !n.isResidentNotification && !n.isRead)
+      .length;
+
+  List<ComplaintNotification> residentNotificationsFor(String userId) {
+    final target = userId.trim();
+    if (target.isEmpty) return const <ComplaintNotification>[];
+    final sorted = _notifications
+        .where((n) => n.recipientUserId == target)
+        .toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return List<ComplaintNotification>.unmodifiable(sorted);
+  }
+
+  int unreadResidentNotificationsCount(String userId) {
+    final target = userId.trim();
+    if (target.isEmpty) return 0;
+    return _notifications
+        .where((n) => n.recipientUserId == target && !n.isRead)
+        .length;
+  }
 
   CommunityIssue? issueById(String id) {
     for (final issue in _issues) {
       if (issue.id == id) return issue;
     }
     return null;
+  }
+
+  CommunityIssue? issueByComplaintId(String rawComplaintId) {
+    final normalized = rawComplaintId.trim().toUpperCase();
+    if (normalized.isEmpty) return null;
+    for (final issue in _issues) {
+      if (issue.displayComplaintId.toUpperCase() == normalized) return issue;
+    }
+    return null;
+  }
+
+  List<CommunityIssue> issuesByReporter(String userId) {
+    final target = userId.trim();
+    if (target.isEmpty) return const <CommunityIssue>[];
+    final list = _issues.where((i) => i.reporterUserId == target).toList()
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return List<CommunityIssue>.unmodifiable(list);
   }
 
   String generateIssueId() {
@@ -696,7 +741,21 @@ class CommunityController extends ChangeNotifier {
         ? issue.complaintId.trim()
         : generateComplaintId(now: issue.createdAt);
 
-    final saved = issue.copyWith(complaintId: uniqueComplaintId);
+    final initialHistory = issue.statusHistory.isNotEmpty
+        ? issue.statusHistory
+        : <ComplaintStatusEvent>[
+            ComplaintStatusEvent(
+              status: issue.status,
+              timestamp: issue.createdAt,
+              updatedBy: issue.reporterName,
+              note: 'Complaint submitted with ID $uniqueComplaintId',
+            ),
+          ];
+
+    final saved = issue.copyWith(
+      complaintId: uniqueComplaintId,
+      statusHistory: initialHistory,
+    );
     _issues.add(saved);
 
     if (createNotification) {
@@ -736,15 +795,42 @@ class CommunityController extends ChangeNotifier {
     final now = DateTime.now();
     final current = _issues[index];
 
+    final isAssigningNewProvider = assignedProvider != null &&
+        assignedProvider.id != current.assignedProviderId;
+
     final effectiveStatus = assignedProvider != null &&
-            status == IssueStatus.open &&
-            current.status == IssueStatus.open
-        ? IssueStatus.inProgress
+            (status == IssueStatus.submitted ||
+                status == IssueStatus.underReview) &&
+            (current.status == IssueStatus.submitted ||
+                current.status == IssueStatus.underReview)
+        ? IssueStatus.providerAssigned
         : status;
 
-    _issues[index] = current.copyWith(
+    final statusChanged = effectiveStatus != current.status;
+    final trimmedNote = adminNote != null ? adminNote.trim() : current.adminNote;
+
+    final updatedHistory = List<ComplaintStatusEvent>.from(
+      current.effectiveHistory,
+    );
+    if (statusChanged || isAssigningNewProvider) {
+      final eventNoteParts = <String>[
+        if (assignedProvider != null && isAssigningNewProvider)
+          'Assigned to ${assignedProvider.name} (${assignedProvider.category})',
+        if (adminNote != null && adminNote.trim().isNotEmpty) adminNote.trim(),
+      ];
+      updatedHistory.add(
+        ComplaintStatusEvent(
+          status: effectiveStatus,
+          timestamp: now,
+          updatedBy: reviewerName.trim(),
+          note: eventNoteParts.join(' · '),
+        ),
+      );
+    }
+
+    final saved = current.copyWith(
       status: effectiveStatus,
-      adminNote: adminNote != null ? adminNote.trim() : current.adminNote,
+      adminNote: trimmedNote,
       assignedProviderId: assignedProvider?.id,
       assignedProviderName: assignedProvider?.name,
       assignedProviderCategory: assignedProvider?.category,
@@ -752,13 +838,41 @@ class CommunityController extends ChangeNotifier {
       clearAssignment: clearAssignment,
       reviewedBy: reviewerName.trim(),
       reviewedAt: now,
+      statusHistory: updatedHistory,
       updatedAt: now,
     );
+    _issues[index] = saved;
 
+    // Mark coordinator broadcast alerts for this complaint as read.
     for (var i = 0; i < _notifications.length; i++) {
-      if (_notifications[i].issueId == issueId && !_notifications[i].isRead) {
+      if (_notifications[i].issueId == issueId &&
+          !_notifications[i].isResidentNotification &&
+          !_notifications[i].isRead) {
         _notifications[i] = _notifications[i].copyWith(isRead: true);
       }
+    }
+
+    // Notify the resident who submitted the complaint whenever status changes
+    // or a provider is newly assigned.
+    if ((statusChanged || isAssigningNewProvider) &&
+        current.reporterUserId.trim().isNotEmpty) {
+      _idCounter++;
+      final providerText = assignedProvider != null
+          ? ' · Provider: ${assignedProvider.name}'
+          : '';
+      _notifications.add(
+        ComplaintNotification(
+          id: 'ntf-${now.microsecondsSinceEpoch}-$_idCounter',
+          complaintId: saved.displayComplaintId,
+          issueId: saved.id,
+          recipientUserId: current.reporterUserId,
+          title: 'Status Update: ${saved.displayComplaintId}',
+          message:
+              '${saved.title} is now ${effectiveStatus.label}$providerText',
+          createdAt: now,
+          isRead: false,
+        ),
+      );
     }
 
     notifyListeners();
@@ -777,7 +891,24 @@ class CommunityController extends ChangeNotifier {
   Future<void> markAllNotificationsRead() async {
     var changed = false;
     for (var i = 0; i < _notifications.length; i++) {
-      if (!_notifications[i].isRead) {
+      if (!_notifications[i].isResidentNotification &&
+          !_notifications[i].isRead) {
+        _notifications[i] = _notifications[i].copyWith(isRead: true);
+        changed = true;
+      }
+    }
+    if (!changed) return;
+    notifyListeners();
+    await _storage.saveComplaintNotifications(_notifications);
+  }
+
+  Future<void> markAllResidentNotificationsRead(String userId) async {
+    final target = userId.trim();
+    if (target.isEmpty) return;
+    var changed = false;
+    for (var i = 0; i < _notifications.length; i++) {
+      if (_notifications[i].recipientUserId == target &&
+          !_notifications[i].isRead) {
         _notifications[i] = _notifications[i].copyWith(isRead: true);
         changed = true;
       }
@@ -791,17 +922,53 @@ class CommunityController extends ChangeNotifier {
     required String issueId,
     required IssueStatus status,
     String? adminNote,
+    String updatedBy = 'Administrator',
   }) async {
     final index = _issues.indexWhere((i) => i.id == issueId);
     if (index == -1) return;
+    final now = DateTime.now();
     final current = _issues[index];
-    _issues[index] = current.copyWith(
+    final statusChanged = status != current.status;
+    final nextHistory = List<ComplaintStatusEvent>.from(
+      current.effectiveHistory,
+    );
+    if (statusChanged) {
+      nextHistory.add(
+        ComplaintStatusEvent(
+          status: status,
+          timestamp: now,
+          updatedBy: updatedBy.trim(),
+          note: (adminNote ?? '').trim(),
+        ),
+      );
+    }
+    final saved = current.copyWith(
       status: status,
       adminNote: adminNote != null ? adminNote.trim() : current.adminNote,
-      updatedAt: DateTime.now(),
+      statusHistory: nextHistory,
+      updatedAt: now,
     );
+    _issues[index] = saved;
+
+    if (statusChanged && current.reporterUserId.trim().isNotEmpty) {
+      _idCounter++;
+      _notifications.add(
+        ComplaintNotification(
+          id: 'ntf-${now.microsecondsSinceEpoch}-$_idCounter',
+          complaintId: saved.displayComplaintId,
+          issueId: saved.id,
+          recipientUserId: current.reporterUserId,
+          title: 'Status Update: ${saved.displayComplaintId}',
+          message: '${saved.title} is now ${status.label}',
+          createdAt: now,
+          isRead: false,
+        ),
+      );
+    }
+
     notifyListeners();
     await _storage.saveCommunityIssues(_issues);
+    await _storage.saveComplaintNotifications(_notifications);
   }
 
   Future<CommunityIssue?> deleteIssue(String issueId) async {

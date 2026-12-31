@@ -124,27 +124,102 @@ enum IssuePriority {
 }
 
 enum IssueStatus {
-  open('open', 'Open', Icons.radio_button_checked_rounded, AppTheme.oceanBlue),
-  inProgress('in_progress', 'In Progress', Icons.autorenew_rounded,
-      AppTheme.pinnedAmber),
-  resolved('resolved', 'Resolved', Icons.check_circle_rounded,
-      AppTheme.verifiedGreen);
+  submitted(
+    'submitted',
+    'Submitted',
+    Icons.mark_email_read_rounded,
+    AppTheme.oceanBlue,
+    0,
+  ),
+  underReview(
+    'under_review',
+    'Under Review',
+    Icons.manage_search_rounded,
+    Color(0xFF7C3AED),
+    1,
+  ),
+  providerAssigned(
+    'provider_assigned',
+    'Provider Assigned',
+    Icons.engineering_rounded,
+    AppTheme.skyAccent,
+    2,
+  ),
+  inProgress(
+    'in_progress',
+    'In Progress',
+    Icons.autorenew_rounded,
+    AppTheme.pinnedAmber,
+    3,
+  ),
+  resolved(
+    'resolved',
+    'Resolved',
+    Icons.check_circle_rounded,
+    AppTheme.verifiedGreen,
+    4,
+  );
 
-  const IssueStatus(this.key, this.label, this.icon, this.color);
+  const IssueStatus(
+    this.key,
+    this.label,
+    this.icon,
+    this.color,
+    this.stepIndex,
+  );
 
   final String key;
   final String label;
   final IconData icon;
   final Color color;
+  final int stepIndex;
 
   static IssueStatus fromKey(String? raw) {
     final normalized = (raw ?? '').trim().toLowerCase();
+    if (normalized == 'open' || normalized == 'submitted') {
+      return IssueStatus.submitted;
+    }
     for (final s in IssueStatus.values) {
       if (s.key == normalized || s.label.toLowerCase() == normalized) {
         return s;
       }
     }
-    return IssueStatus.open;
+    return IssueStatus.submitted;
+  }
+}
+
+class ComplaintStatusEvent {
+  const ComplaintStatusEvent({
+    required this.status,
+    required this.timestamp,
+    this.updatedBy = '',
+    this.note = '',
+  });
+
+  final IssueStatus status;
+  final DateTime timestamp;
+  final String updatedBy;
+  final String note;
+
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'status': status.key,
+      'timestamp': timestamp.toIso8601String(),
+      'updatedBy': updatedBy,
+      'note': note,
+    };
+  }
+
+  static ComplaintStatusEvent? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final map = Map<String, dynamic>.from(raw);
+    final now = DateTime.now();
+    return ComplaintStatusEvent(
+      status: IssueStatus.fromKey(map['status']?.toString()),
+      timestamp: DateTime.tryParse((map['timestamp'] ?? '').toString()) ?? now,
+      updatedBy: (map['updatedBy'] ?? '').toString().trim(),
+      note: (map['note'] ?? '').toString().trim(),
+    );
   }
 }
 
@@ -195,7 +270,7 @@ class CommunityIssue {
     required this.createdAt,
     required this.updatedAt,
     this.complaintId = '',
-    this.status = IssueStatus.open,
+    this.status = IssueStatus.submitted,
     this.locationNote = '',
     this.reporterUnit = '',
     this.photos = const <IssuePhotoAttachment>[],
@@ -206,6 +281,7 @@ class CommunityIssue {
     this.assignedAt,
     this.reviewedBy = '',
     this.reviewedAt,
+    this.statusHistory = const <ComplaintStatusEvent>[],
   }) : communityLocation = AppConstants.location;
 
   final String id;
@@ -227,9 +303,29 @@ class CommunityIssue {
   final DateTime? assignedAt;
   final String reviewedBy;
   final DateTime? reviewedAt;
+  final List<ComplaintStatusEvent> statusHistory;
   final DateTime createdAt;
   final DateTime updatedAt;
   final String communityLocation;
+
+  List<ComplaintStatusEvent> get effectiveHistory {
+    if (statusHistory.isNotEmpty) return statusHistory;
+    return <ComplaintStatusEvent>[
+      ComplaintStatusEvent(
+        status: IssueStatus.submitted,
+        timestamp: createdAt,
+        updatedBy: reporterName,
+        note: 'Complaint submitted',
+      ),
+      if (status != IssueStatus.submitted)
+        ComplaintStatusEvent(
+          status: status,
+          timestamp: updatedAt,
+          updatedBy: reviewedBy,
+          note: adminNote,
+        ),
+    ];
+  }
 
   bool get hasPhotos => photos.isNotEmpty;
   bool get hasComplaintId => complaintId.trim().isNotEmpty;
@@ -285,6 +381,7 @@ class CommunityIssue {
     bool clearAssignment = false,
     String? reviewedBy,
     DateTime? reviewedAt,
+    List<ComplaintStatusEvent>? statusHistory,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -314,6 +411,7 @@ class CommunityIssue {
       assignedAt: clearAssignment ? null : (assignedAt ?? this.assignedAt),
       reviewedBy: reviewedBy ?? this.reviewedBy,
       reviewedAt: reviewedAt ?? this.reviewedAt,
+      statusHistory: statusHistory ?? this.statusHistory,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -340,6 +438,8 @@ class CommunityIssue {
       'assignedAt': assignedAt?.toIso8601String(),
       'reviewedBy': reviewedBy,
       'reviewedAt': reviewedAt?.toIso8601String(),
+      'statusHistory':
+          statusHistory.map((e) => e.toJson()).toList(growable: false),
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt.toIso8601String(),
       'communityLocation': AppConstants.location,
@@ -373,6 +473,14 @@ class CommunityIssue {
     final assignedAtRaw = map['assignedAt']?.toString();
     final reviewedAtRaw = map['reviewedAt']?.toString();
 
+    final parsedHistory = <ComplaintStatusEvent>[];
+    if (map['statusHistory'] is List) {
+      for (final item in map['statusHistory'] as List<dynamic>) {
+        final event = ComplaintStatusEvent.fromJson(item);
+        if (event != null) parsedHistory.add(event);
+      }
+    }
+
     return CommunityIssue(
       id: resolvedId,
       complaintId: rawComplaintId,
@@ -399,6 +507,7 @@ class CommunityIssue {
       reviewedBy: (map['reviewedBy'] ?? '').toString().trim(),
       reviewedAt:
           reviewedAtRaw == null ? null : DateTime.tryParse(reviewedAtRaw),
+      statusHistory: parsedHistory,
       createdAt: createdAt,
       updatedAt: updatedAt,
     );
