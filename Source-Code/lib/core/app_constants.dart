@@ -32,11 +32,9 @@ abstract final class AppConstants {
   static const int lockoutMinutes = 1;
 
   static const List<String> blocks = [
-    'Block A - Hill View',
-    'Block B - Coconut Grove',
-    'Block C - Temple Road',
-    'Block D - Lake Side',
-    'Block E - Main Avenue',
+    'Building A - Hill View',
+    'Building B - Coconut Grove',
+    'Building C - Temple View',
   ];
 
   static const List<String> residencyTypes = [

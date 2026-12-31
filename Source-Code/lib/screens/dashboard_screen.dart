@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_constants.dart';
+import '../models/apartment_structure.dart';
 import '../models/resident.dart';
 import '../providers/auth_controller.dart';
 import '../providers/community_controller.dart';
@@ -16,12 +17,14 @@ class DashboardScreen extends StatelessWidget {
     super.key,
     required this.controller,
     required this.authController,
+    required this.onOpenApartments,
     required this.onOpenDirectory,
     required this.onOpenContacts,
   });
 
   final CommunityController controller;
   final AuthController authController;
+  final ValueChanged<String?> onOpenApartments;
   final VoidCallback onOpenDirectory;
   final VoidCallback onOpenContacts;
 
@@ -38,6 +41,8 @@ class DashboardScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final blockCounts = controller.blockCounts;
+    final allUnits = ApartmentStructure.buildAllUnits(controller.residents);
+    final occupiedFlats = allUnits.where((u) => u.isOccupied).length;
     final favorites = controller.favoriteResidents;
     final recent = controller.recentlyUpdatedResidents;
 
@@ -146,13 +151,15 @@ class DashboardScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 20),
                   _HeroBanner(
-                    households: controller.totalHouseholds,
+                    occupiedFlats: occupiedFlats,
+                    totalFlats: ApartmentStructure.totalFlats,
                     totalMembers: controller.totalPeopleCount,
-                    blockCount: controller.availableBlocks.length,
+                    buildingCount: ApartmentStructure.totalBuildings,
                     isWide: isTablet,
                     userName: authController.currentUser?.fullName,
                     roleLabel: authController.currentRole.label,
                     canAddResident: authController.permissions.canAddResident,
+                    onOpenApartments: () => onOpenApartments(null),
                     onOpenDirectory: onOpenDirectory,
                     onAddResident: () => AppRoutes.openResidentForm(
                       context,
@@ -221,36 +228,29 @@ class DashboardScreen extends StatelessWidget {
                   const SizedBox(height: 26),
                   _SectionHeader(
                     icon: Icons.apartment_rounded,
-                    title: 'Browse by Block / Zone',
-                    actionLabel: 'View all',
-                    onAction: () {
-                      controller.clearFilters();
-                      onOpenDirectory();
-                    },
+                    title: 'Apartment Buildings (30 Flats)',
+                    actionLabel: 'View all 30',
+                    onAction: () => onOpenApartments(null),
                   ),
                   const SizedBox(height: 12),
-                  if (isDesktop)
+                  if (isTablet)
                     Row(
                       children: List<Widget>.generate(
-                        controller.availableBlocks.length,
+                        ApartmentStructure.buildings.length,
                         (index) {
-                          final block = controller.availableBlocks[index];
+                          final building = ApartmentStructure.buildings[index];
                           return Expanded(
                             child: Padding(
                               padding: EdgeInsets.only(
                                 right: index ==
-                                        controller.availableBlocks.length - 1
+                                        ApartmentStructure.buildings.length - 1
                                     ? 0
                                     : 12,
                               ),
                               child: _BlockTile(
-                                block: block,
-                                count: blockCounts[block] ?? 0,
-                                onTap: () {
-                                  controller.clearFilters();
-                                  controller.filterByBlock(block);
-                                  onOpenDirectory();
-                                },
+                                block: building.displayName,
+                                count: blockCounts[building.displayName] ?? 0,
+                                onTap: () => onOpenApartments(building.code),
                               ),
                             ),
                           );
@@ -262,20 +262,16 @@ class DashboardScreen extends StatelessWidget {
                       height: 112,
                       child: ListView.separated(
                         scrollDirection: Axis.horizontal,
-                        itemCount: controller.availableBlocks.length,
+                        itemCount: ApartmentStructure.buildings.length,
                         separatorBuilder: (_, _) => const SizedBox(width: 10),
                         itemBuilder: (context, index) {
-                          final block = controller.availableBlocks[index];
+                          final building = ApartmentStructure.buildings[index];
                           return SizedBox(
-                            width: 164,
+                            width: 184,
                             child: _BlockTile(
-                              block: block,
-                              count: blockCounts[block] ?? 0,
-                              onTap: () {
-                                controller.clearFilters();
-                                controller.filterByBlock(block);
-                                onOpenDirectory();
-                              },
+                              block: building.displayName,
+                              count: blockCounts[building.displayName] ?? 0,
+                              onTap: () => onOpenApartments(building.code),
                             ),
                           );
                         },
@@ -344,25 +340,29 @@ class DashboardScreen extends StatelessWidget {
 
 class _HeroBanner extends StatelessWidget {
   const _HeroBanner({
-    required this.households,
+    required this.occupiedFlats,
+    required this.totalFlats,
     required this.totalMembers,
-    required this.blockCount,
+    required this.buildingCount,
     required this.isWide,
     required this.roleLabel,
     required this.canAddResident,
+    required this.onOpenApartments,
     required this.onOpenDirectory,
     required this.onAddResident,
     required this.onOpenContacts,
     this.userName,
   });
 
-  final int households;
+  final int occupiedFlats;
+  final int totalFlats;
   final int totalMembers;
-  final int blockCount;
+  final int buildingCount;
   final bool isWide;
   final String? userName;
   final String roleLabel;
   final bool canAddResident;
+  final VoidCallback onOpenApartments;
   final VoidCallback onOpenDirectory;
   final VoidCallback onAddResident;
   final VoidCallback onOpenContacts;
@@ -463,7 +463,7 @@ class _HeroBanner extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  '$households households  ·  $totalMembers family members  ·  $blockCount blocks & zones',
+                  '$buildingCount buildings  ·  $totalFlats flats ($occupiedFlats occupied)  ·  $totalMembers family members',
                   style: TextStyle(
                     color: Colors.white.withValues(alpha: 0.86),
                     fontSize: 13.5,
@@ -483,6 +483,18 @@ class _HeroBanner extends StatelessWidget {
                       ),
                       icon: const Icon(Icons.search_rounded),
                       label: const Text('Open Directory'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: onOpenApartments,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        backgroundColor: Colors.white.withValues(alpha: 0.12),
+                        side: BorderSide(
+                          color: Colors.white.withValues(alpha: 0.65),
+                        ),
+                      ),
+                      icon: const Icon(Icons.apartment_rounded),
+                      label: const Text('30 Flats'),
                     ),
                     if (canAddResident)
                       OutlinedButton.icon(
@@ -605,7 +617,7 @@ class _BlockTile extends StatelessWidget {
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
-                        '$count ${count == 1 ? 'record' : 'records'}',
+                        '$count / ${ApartmentStructure.flatsPerBuilding} occupied',
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: colors.onPrimaryContainer,
                           fontWeight: FontWeight.w800,

@@ -263,13 +263,13 @@ abstract final class AppTheme {
           if (states.contains(WidgetState.selected)) {
             return const TextStyle(
               color: seed,
-              fontSize: 12,
+              fontSize: 11,
               fontWeight: FontWeight.w800,
             );
           }
           return const TextStyle(
             color: slateInk,
-            fontSize: 12,
+            fontSize: 11,
             fontWeight: FontWeight.w600,
           );
         }),
@@ -445,13 +445,13 @@ abstract final class AppTheme {
           if (states.contains(WidgetState.selected)) {
             return const TextStyle(
               color: Color(0xFF60A5FA),
-              fontSize: 12,
+              fontSize: 11,
               fontWeight: FontWeight.w800,
             );
           }
           return const TextStyle(
             color: Color(0xFF9BB0CC),
-            fontSize: 12,
+            fontSize: 11,
             fontWeight: FontWeight.w600,
           );
         }),

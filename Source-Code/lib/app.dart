@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'core/app_constants.dart';
+import 'models/apartment_structure.dart';
 import 'providers/auth_controller.dart';
 import 'providers/community_controller.dart';
+import 'screens/apartments_screen.dart';
 import 'screens/auth_gate_screen.dart';
 import 'screens/community_screen.dart';
 import 'screens/contacts_screen.dart';
@@ -32,6 +34,7 @@ class _ConnectaCommunityAppState extends State<ConnectaCommunityApp> {
   late final bool _ownsController;
   late final bool _ownsAuthController;
   int _selectedIndex = 0;
+  String? _selectedBuildingCode;
 
   @override
   void initState() {
@@ -58,7 +61,14 @@ class _ConnectaCommunityAppState extends State<ConnectaCommunityApp> {
   void _openDirectoryBlock(String block) {
     _controller.clearFilters();
     _controller.filterByBlock(block);
-    setState(() => _selectedIndex = 1);
+    setState(() => _selectedIndex = 2);
+  }
+
+  void _openApartments({String? buildingCode}) {
+    setState(() {
+      _selectedBuildingCode = buildingCode;
+      _selectedIndex = 1;
+    });
   }
 
   @override
@@ -73,8 +83,14 @@ class _ConnectaCommunityAppState extends State<ConnectaCommunityApp> {
           DashboardScreen(
             controller: _controller,
             authController: _authController,
-            onOpenDirectory: () => setState(() => _selectedIndex = 1),
-            onOpenContacts: () => setState(() => _selectedIndex = 2),
+            onOpenApartments: (code) => _openApartments(buildingCode: code),
+            onOpenDirectory: () => setState(() => _selectedIndex = 2),
+            onOpenContacts: () => setState(() => _selectedIndex = 3),
+          ),
+          ApartmentsScreen(
+            controller: _controller,
+            authController: _authController,
+            initialBuildingCode: _selectedBuildingCode,
           ),
           DirectoryScreen(
             controller: _controller,
@@ -142,6 +158,12 @@ class _ConnectaCommunityAppState extends State<ConnectaCommunityApp> {
                                           label: Text('Home'),
                                         ),
                                         NavigationRailDestination(
+                                          icon: Icon(Icons.apartment_outlined),
+                                          selectedIcon:
+                                              Icon(Icons.apartment_rounded),
+                                          label: Text('Flats'),
+                                        ),
+                                        NavigationRailDestination(
                                           icon: Icon(Icons.contacts_outlined),
                                           selectedIcon:
                                               Icon(Icons.contacts_rounded),
@@ -206,6 +228,12 @@ class _ConnectaCommunityAppState extends State<ConnectaCommunityApp> {
                                       label: 'Home',
                                     ),
                                     NavigationDestination(
+                                      icon: Icon(Icons.apartment_outlined),
+                                      selectedIcon:
+                                          Icon(Icons.apartment_rounded),
+                                      label: 'Flats',
+                                    ),
+                                    NavigationDestination(
                                       icon: Icon(Icons.contacts_outlined),
                                       selectedIcon:
                                           Icon(Icons.contacts_rounded),
@@ -257,6 +285,12 @@ class _DesktopSidebarShell extends StatelessWidget {
     final user = authController.currentUser;
     final items = <(IconData, IconData, String, String?)>[
       (Icons.home_outlined, Icons.home_rounded, 'Home', null),
+      (
+        Icons.apartment_outlined,
+        Icons.apartment_rounded,
+        'Flats',
+        '${ApartmentStructure.totalFlats}',
+      ),
       (
         Icons.contacts_outlined,
         Icons.contacts_rounded,

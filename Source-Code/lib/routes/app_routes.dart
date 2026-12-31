@@ -29,12 +29,16 @@ abstract final class AppRoutes {
     BuildContext context, {
     required CommunityController controller,
     Resident? existing,
+    String? initialBlock,
+    String? initialDoorNumber,
   }) {
     return Navigator.of(context).push<Resident>(
       MaterialPageRoute<Resident>(
         builder: (_) => ResidentFormScreen(
           controller: controller,
           existing: existing,
+          initialBlock: initialBlock,
+          initialDoorNumber: initialDoorNumber,
         ),
       ),
     );

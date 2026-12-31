@@ -13,10 +13,14 @@ class ResidentFormScreen extends StatefulWidget {
     super.key,
     required this.controller,
     this.existing,
+    this.initialBlock,
+    this.initialDoorNumber,
   });
 
   final CommunityController controller;
   final Resident? existing;
+  final String? initialBlock;
+  final String? initialDoorNumber;
 
   @override
   State<ResidentFormScreen> createState() => _ResidentFormScreenState();
@@ -57,7 +61,9 @@ class _ResidentFormScreenState extends State<ResidentFormScreen> {
     _phoneController = TextEditingController(text: existing?.phone ?? '');
     _altPhoneController = TextEditingController(text: existing?.altPhone ?? '');
     _emailController = TextEditingController(text: existing?.email ?? '');
-    _doorController = TextEditingController(text: existing?.doorNumber ?? '');
+    _doorController = TextEditingController(
+      text: existing?.doorNumber ?? widget.initialDoorNumber ?? '',
+    );
     _occupationController =
         TextEditingController(text: existing?.occupation ?? '');
     _familyCountController = TextEditingController(
@@ -72,7 +78,7 @@ class _ResidentFormScreenState extends State<ResidentFormScreen> {
     _notesController = TextEditingController(text: existing?.notes ?? '');
 
     _blockOptions = widget.controller.availableBlocks;
-    _block = existing?.block ?? _blockOptions.first;
+    _block = existing?.block ?? widget.initialBlock ?? _blockOptions.first;
     if (!_blockOptions.contains(_block)) {
       _blockOptions = <String>[..._blockOptions, _block];
     }

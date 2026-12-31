@@ -47,7 +47,7 @@ void main() {
   group('RolePermissions RBAC matrix', () {
     test('grants expected capabilities to Resident, Coordinator, and Admin', () {
       final residents = SeedData.initialResidents();
-      final ownResident = residents.firstWhere((r) => r.id == 'res-105');
+      final ownResident = residents.firstWhere((r) => r.id == 'res-109');
       final otherResident = residents.firstWhere((r) => r.id == 'res-101');
 
       final residentUser = AuthStorage.seedDemoAccounts()

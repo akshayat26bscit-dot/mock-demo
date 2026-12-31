@@ -144,7 +144,7 @@ void main() {
 
       controller.updateFilter(
         const DirectoryFilter(
-          block: 'Block A - Hill View',
+          block: 'Building A - Hill View',
           verifiedOnly: true,
           sortBy: DirectorySortOption.nameAsc,
         ),
@@ -154,7 +154,7 @@ void main() {
       expect(matches, isNotEmpty);
       expect(
         matches.every(
-          (r) => r.block == 'Block A - Hill View' && r.isVerified,
+          (r) => r.block == 'Building A - Hill View' && r.isVerified,
         ),
         isTrue,
       );
@@ -225,7 +225,7 @@ void main() {
               "id": "res-imp-loc",
               "fullName": "Locked Location Member",
               "phone": "90000 17777",
-              "block": "Block A - Hill View",
+              "block": "Building A - Hill View",
               "doorNumber": "A-777",
               "communityLocation": "Madurai"
             }

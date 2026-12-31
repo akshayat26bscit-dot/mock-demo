@@ -84,9 +84,42 @@ void main() {
     expect(find.text(AppConstants.appName), findsOneWidget);
     expect(find.text(AppConstants.location), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
+    expect(find.text('Flats'), findsOneWidget);
     expect(find.text('Directory'), findsWidgets);
     expect(find.text('Contacts'), findsOneWidget);
     expect(find.text('Community'), findsOneWidget);
+  });
+
+  testWidgets('displays 3 buildings and all 30 flats on Apartments screen', (tester) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      ConnectaCommunityApp(
+        controller: seededController(),
+        authController: signedInAuth(UserRole.coordinator),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Flats'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Apartments (30 Flats)'), findsOneWidget);
+    expect(find.text('Building A - Hill View'), findsOneWidget);
+    expect(find.text('A-101'), findsOneWidget);
+    expect(find.text('A-110'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('Building C - Temple View'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Building C - Temple View'), findsOneWidget);
+    expect(find.text('C-101'), findsOneWidget);
+    expect(find.text('C-110'), findsOneWidget);
   });
 
   testWidgets('renders tablet navigation rail on medium screens', (tester) async {
