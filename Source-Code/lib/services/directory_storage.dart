@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../core/app_constants.dart';
 import '../models/community_contact.dart';
 import '../models/flat_ownership.dart';
+import '../models/provider_review.dart';
 import '../models/rental_house.dart';
 import '../models/resident.dart';
 import 'seed_data.dart';
@@ -16,6 +17,7 @@ class LoadedDirectoryData {
     required this.contacts,
     required this.flatOwnership,
     required this.rentalHouses,
+    required this.providerReviews,
     required this.themeMode,
   });
 
@@ -23,6 +25,7 @@ class LoadedDirectoryData {
   final List<CommunityContact> contacts;
   final List<FlatOwnershipRecord> flatOwnership;
   final List<RentalHouse> rentalHouses;
+  final List<ProviderReview> providerReviews;
   final ThemeMode themeMode;
 }
 
@@ -33,6 +36,7 @@ class ImportResult {
     required this.skippedCount,
     this.flatOwnership = const <FlatOwnershipRecord>[],
     this.rentalHouses = const <RentalHouse>[],
+    this.providerReviews = const <ProviderReview>[],
     this.normalizedLocationCount = 0,
   });
 
@@ -40,6 +44,7 @@ class ImportResult {
   final List<CommunityContact> contacts;
   final List<FlatOwnershipRecord> flatOwnership;
   final List<RentalHouse> rentalHouses;
+  final List<ProviderReview> providerReviews;
   final int skippedCount;
   final int normalizedLocationCount;
 }
@@ -144,13 +149,35 @@ class DirectoryStorage {
       }
     }
 
+    final isReviewsSeeded =
+        prefs.getBool(AppConstants.storageReviewsSeededKey) ?? false;
+    List<ProviderReview> providerReviews;
+    if (!isReviewsSeeded) {
+      providerReviews = SeedData.initialProviderReviews();
+      await saveProviderReviews(providerReviews);
+    } else {
+      providerReviews = _decodeProviderReviews(
+        prefs.getString(AppConstants.storageProviderReviewsKey),
+      );
+    }
+
     return LoadedDirectoryData(
       residents: residents,
       contacts: contacts,
       flatOwnership: flatOwnership,
       rentalHouses: rentalHouses,
+      providerReviews: providerReviews,
       themeMode: themeMode,
     );
+  }
+
+  Future<void> saveProviderReviews(List<ProviderReview> reviews) async {
+    final prefs = await SharedPreferences.getInstance();
+    final encoded = jsonEncode(
+      reviews.map((item) => item.toJson()).toList(growable: false),
+    );
+    await prefs.setString(AppConstants.storageProviderReviewsKey, encoded);
+    await prefs.setBool(AppConstants.storageReviewsSeededKey, true);
   }
 
   Future<void> saveRentalHouses(List<RentalHouse> houses) async {
@@ -201,6 +228,7 @@ class DirectoryStorage {
     required List<CommunityContact> contacts,
     List<FlatOwnershipRecord> flatOwnership = const <FlatOwnershipRecord>[],
     List<RentalHouse> rentalHouses = const <RentalHouse>[],
+    List<ProviderReview> providerReviews = const <ProviderReview>[],
   }) {
     final payload = <String, dynamic>{
       'app': AppConstants.appName,
@@ -216,6 +244,8 @@ class DirectoryStorage {
           flatOwnership.map((o) => o.toJson()).toList(growable: false),
       'rentalHouses':
           rentalHouses.map((h) => h.toJson()).toList(growable: false),
+      'providerReviews':
+          providerReviews.map((r) => r.toJson()).toList(growable: false),
     };
     return const JsonEncoder.withIndent('  ').convert(payload);
   }
@@ -231,6 +261,7 @@ class DirectoryStorage {
     List<dynamic> rawContacts = const <dynamic>[];
     List<dynamic> rawOwnership = const <dynamic>[];
     List<dynamic> rawRentals = const <dynamic>[];
+    List<dynamic> rawReviews = const <dynamic>[];
 
     if (decoded is List) {
       rawResidents = decoded;
@@ -248,12 +279,16 @@ class DirectoryStorage {
       if (map['rentalHouses'] is List) {
         rawRentals = map['rentalHouses'] as List<dynamic>;
       }
+      if (map['providerReviews'] is List) {
+        rawReviews = map['providerReviews'] as List<dynamic>;
+      }
       if (map['residents'] is! List &&
           map['contacts'] is! List &&
           map['flatOwnership'] is! List &&
-          map['rentalHouses'] is! List) {
+          map['rentalHouses'] is! List &&
+          map['providerReviews'] is! List) {
         throw const FormatException(
-          'JSON must contain a "residents", "contacts", "flatOwnership", or "rentalHouses" list.',
+          'JSON must contain a "residents", "contacts", "flatOwnership", "rentalHouses", or "providerReviews" list.',
         );
       }
     } else {
@@ -266,6 +301,7 @@ class DirectoryStorage {
     final contacts = <CommunityContact>[];
     final ownership = <FlatOwnershipRecord>[];
     final rentals = <RentalHouse>[];
+    final reviews = <ProviderReview>[];
     var skipped = 0;
     var normalizedLocationCount = 0;
 
@@ -329,12 +365,28 @@ class DirectoryStorage {
       }
     }
 
+    for (final entry in rawReviews) {
+      if (entry is Map) {
+        final incomingLoc = (entry['communityLocation'] ?? '').toString().trim();
+        if (incomingLoc.isNotEmpty && incomingLoc != AppConstants.location) {
+          normalizedLocationCount++;
+        }
+      }
+      final parsed = ProviderReview.fromJson(entry);
+      if (parsed != null) {
+        reviews.add(parsed);
+      } else {
+        skipped++;
+      }
+    }
+
     if (residents.isEmpty &&
         contacts.isEmpty &&
         ownership.isEmpty &&
-        rentals.isEmpty) {
+        rentals.isEmpty &&
+        reviews.isEmpty) {
       throw const FormatException(
-        'No valid resident, contact, ownership, or rental records were found in the JSON.',
+        'No valid directory records were found in the JSON.',
       );
     }
 
@@ -343,6 +395,7 @@ class DirectoryStorage {
       contacts: contacts,
       flatOwnership: ownership,
       rentalHouses: rentals,
+      providerReviews: reviews,
       skippedCount: skipped,
       normalizedLocationCount: normalizedLocationCount,
     );
@@ -409,6 +462,22 @@ class DirectoryStorage {
       return items;
     } catch (_) {
       return <RentalHouse>[];
+    }
+  }
+
+  List<ProviderReview> _decodeProviderReviews(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return <ProviderReview>[];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return <ProviderReview>[];
+      final items = <ProviderReview>[];
+      for (final entry in decoded) {
+        final review = ProviderReview.fromJson(entry);
+        if (review != null) items.add(review);
+      }
+      return items;
+    } catch (_) {
+      return <ProviderReview>[];
     }
   }
 

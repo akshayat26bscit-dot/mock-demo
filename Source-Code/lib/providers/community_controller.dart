@@ -5,6 +5,7 @@ import '../models/community_contact.dart';
 import '../models/community_directory_entry.dart';
 import '../models/directory_filter.dart';
 import '../models/flat_ownership.dart';
+import '../models/provider_review.dart';
 import '../models/rental_house.dart';
 import '../models/resident.dart';
 import '../services/directory_storage.dart';
@@ -17,6 +18,7 @@ class CommunityController extends ChangeNotifier {
     List<CommunityContact>? initialContacts,
     List<FlatOwnershipRecord>? initialFlatOwnership,
     List<RentalHouse>? initialRentalHouses,
+    List<ProviderReview>? initialProviderReviews,
     ThemeMode initialThemeMode = ThemeMode.system,
   })  : _storage = storage ?? DirectoryStorage(),
         _residents = List<Resident>.from(initialResidents ?? const <Resident>[]),
@@ -36,17 +38,28 @@ class CommunityController extends ChangeNotifier {
                   ? SeedData.initialRentalHouses()
                   : const <RentalHouse>[]),
         ),
+        _providerReviews = List<ProviderReview>.from(
+          initialProviderReviews ??
+              ((initialResidents != null ||
+                      initialContacts != null ||
+                      initialFlatOwnership != null ||
+                      initialRentalHouses != null)
+                  ? SeedData.initialProviderReviews()
+                  : const <ProviderReview>[]),
+        ),
         _themeMode = initialThemeMode,
         _isLoaded = initialResidents != null ||
             initialContacts != null ||
             initialFlatOwnership != null ||
-            initialRentalHouses != null;
+            initialRentalHouses != null ||
+            initialProviderReviews != null;
 
   final DirectoryStorage _storage;
   List<Resident> _residents;
   List<CommunityContact> _contacts;
   List<FlatOwnershipRecord> _flatOwnership;
   List<RentalHouse> _rentalHouses;
+  List<ProviderReview> _providerReviews;
   DirectoryFilter _filter = const DirectoryFilter();
   ThemeMode _themeMode;
   bool _isLoaded;
@@ -88,6 +101,37 @@ class CommunityController extends ChangeNotifier {
 
   int get enteredOfficialEntriesCount =>
       officialDirectoryEntries.where((e) => e.hasActualDetails).length;
+
+  List<ProviderReview> get providerReviews =>
+      List<ProviderReview>.unmodifiable(_providerReviews);
+
+  List<ProviderReview> reviewsForProvider(String providerId) {
+    final items = _providerReviews
+        .where((r) => r.providerId == providerId)
+        .toList();
+    items.sort((a, b) {
+      if (a.isSampleData != b.isSampleData) {
+        return a.isSampleData ? 1 : -1;
+      }
+      return b.updatedAt.compareTo(a.updatedAt);
+    });
+    return items;
+  }
+
+  ProviderRatingSummary ratingSummaryForProvider(String providerId) {
+    return ProviderRatingSummary.compute(reviewsForProvider(providerId));
+  }
+
+  ProviderReview? userReviewForProvider(String providerId, String userId) {
+    for (final review in _providerReviews) {
+      if (review.providerId == providerId &&
+          !review.isSampleData &&
+          review.authorUserId == userId) {
+        return review;
+      }
+    }
+    return null;
+  }
 
   RentalHouse? rentalHouseByCode(String code) {
     final target = code.trim().toUpperCase();
@@ -270,6 +314,7 @@ class CommunityController extends ChangeNotifier {
     _contacts = loaded.contacts;
     _flatOwnership = loaded.flatOwnership;
     _rentalHouses = loaded.rentalHouses;
+    _providerReviews = loaded.providerReviews;
     _themeMode = loaded.themeMode;
     _isLoaded = true;
     notifyListeners();
@@ -475,6 +520,58 @@ class CommunityController extends ChangeNotifier {
     );
   }
 
+  Future<void> submitProviderReview({
+    required String providerId,
+    required String authorUserId,
+    required String authorName,
+    required int rating,
+    String comment = '',
+  }) async {
+    final now = DateTime.now();
+    final safeRating = rating.clamp(1, 5);
+    final existingIdx = _providerReviews.indexWhere(
+      (r) =>
+          r.providerId == providerId &&
+          !r.isSampleData &&
+          r.authorUserId == authorUserId,
+    );
+
+    if (existingIdx == -1) {
+      _idCounter++;
+      _providerReviews.add(
+        ProviderReview(
+          id: 'rev-${now.microsecondsSinceEpoch}-$_idCounter',
+          providerId: providerId,
+          authorUserId: authorUserId,
+          authorName: authorName.trim(),
+          rating: safeRating,
+          comment: comment.trim(),
+          createdAt: now,
+          updatedAt: now,
+          isSampleData: false,
+        ),
+      );
+    } else {
+      _providerReviews[existingIdx] = _providerReviews[existingIdx].copyWith(
+        rating: safeRating,
+        comment: comment.trim(),
+        updatedAt: now,
+        isSampleData: false,
+      );
+    }
+    notifyListeners();
+    await _storage.saveProviderReviews(_providerReviews);
+  }
+
+  Future<ProviderReview?> deleteProviderReview(String reviewId) async {
+    final index = _providerReviews.indexWhere((r) => r.id == reviewId);
+    if (index == -1) return null;
+    final removed = _providerReviews.removeAt(index);
+    notifyListeners();
+    await _storage.saveProviderReviews(_providerReviews);
+    return removed;
+  }
+
   Future<void> setThemeMode(ThemeMode mode) async {
     if (_themeMode == mode) return;
     _themeMode = mode;
@@ -488,6 +585,7 @@ class CommunityController extends ChangeNotifier {
       contacts: _contacts,
       flatOwnership: _flatOwnership,
       rentalHouses: _rentalHouses,
+      providerReviews: _providerReviews,
     );
   }
 
@@ -509,6 +607,9 @@ class CommunityController extends ChangeNotifier {
       }
       if (parsed.rentalHouses.isNotEmpty) {
         _rentalHouses = List<RentalHouse>.from(parsed.rentalHouses);
+      }
+      if (parsed.providerReviews.isNotEmpty) {
+        _providerReviews = List<ProviderReview>.from(parsed.providerReviews);
       }
     } else {
       for (final incoming in parsed.residents) {
@@ -547,6 +648,15 @@ class CommunityController extends ChangeNotifier {
           _rentalHouses[existingIdx] = incoming;
         }
       }
+      for (final incoming in parsed.providerReviews) {
+        final existingIdx =
+            _providerReviews.indexWhere((r) => r.id == incoming.id);
+        if (existingIdx == -1) {
+          _providerReviews.add(incoming);
+        } else {
+          _providerReviews[existingIdx] = incoming;
+        }
+      }
     }
 
     notifyListeners();
@@ -554,6 +664,7 @@ class CommunityController extends ChangeNotifier {
     await _storage.saveContacts(_contacts);
     await _storage.saveFlatOwnership(_flatOwnership);
     await _storage.saveRentalHouses(_rentalHouses);
+    await _storage.saveProviderReviews(_providerReviews);
     return parsed;
   }
 
@@ -562,11 +673,13 @@ class CommunityController extends ChangeNotifier {
     _contacts = SeedData.initialContacts();
     _flatOwnership = SeedData.initialFlatOwnership();
     _rentalHouses = SeedData.initialRentalHouses();
+    _providerReviews = SeedData.initialProviderReviews();
     _filter = const DirectoryFilter();
     notifyListeners();
     await _storage.saveResidents(_residents);
     await _storage.saveContacts(_contacts);
     await _storage.saveFlatOwnership(_flatOwnership);
     await _storage.saveRentalHouses(_rentalHouses);
+    await _storage.saveProviderReviews(_providerReviews);
   }
 }

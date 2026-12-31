@@ -28,6 +28,7 @@ class ContactsScreen extends StatefulWidget {
 class _ContactsScreenState extends State<ContactsScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _selectedCategory = 'All';
+  bool _sortByRating = false;
 
   @override
   void dispose() {
@@ -125,12 +126,37 @@ class _ContactsScreenState extends State<ContactsScreen> {
           query: _searchController.text,
           category: _selectedCategory,
         );
+        if (_sortByRating) {
+          contacts.sort((a, b) {
+            final ra = widget.controller.ratingSummaryForProvider(a.id);
+            final rb = widget.controller.ratingSummaryForProvider(b.id);
+            final cmp = rb.averageRating.compareTo(ra.averageRating);
+            if (cmp != 0) return cmp;
+            return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+          });
+        }
         final perms = widget.authController.permissions;
         final colors = Theme.of(context).colorScheme;
 
         return Scaffold(
           appBar: AppBar(
             title: Text('Service Providers (${allContacts.length})'),
+            actions: [
+              IconButton(
+                tooltip: _sortByRating
+                    ? 'Disable top-rated sort'
+                    : 'Sort by top rated',
+                onPressed: () =>
+                    setState(() => _sortByRating = !_sortByRating),
+                icon: Icon(
+                  _sortByRating
+                      ? Icons.star_rounded
+                      : Icons.star_outline_rounded,
+                  color: _sortByRating ? AppTheme.pinnedAmber : null,
+                ),
+              ),
+              const SizedBox(width: 4),
+            ],
           ),
           floatingActionButton: perms.canAddOrEditContact
               ? FloatingActionButton.extended(
@@ -270,13 +296,17 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                         crossAxisCount: 2,
                                         mainAxisSpacing: 12,
                                         crossAxisSpacing: 12,
-                                        mainAxisExtent: 256,
+                                        mainAxisExtent: 268,
                                       ),
                                       itemCount: contacts.length,
                                       itemBuilder: (context, index) {
                                         final contact = contacts[index];
                                         return ContactCard(
                                           contact: contact,
+                                          ratingSummary: widget.controller
+                                              .ratingSummaryForProvider(
+                                            contact.id,
+                                          ),
                                           onTap: () =>
                                               AppRoutes.openProviderDetail(
                                             context,
@@ -310,6 +340,10 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                         final contact = contacts[index];
                                         return ContactCard(
                                           contact: contact,
+                                          ratingSummary: widget.controller
+                                              .ratingSummaryForProvider(
+                                            contact.id,
+                                          ),
                                           onTap: () =>
                                               AppRoutes.openProviderDetail(
                                             context,

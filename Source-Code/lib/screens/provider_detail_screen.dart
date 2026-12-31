@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/app_constants.dart';
 import '../models/community_contact.dart';
+import '../models/provider_review.dart';
 import '../providers/auth_controller.dart';
 import '../providers/community_controller.dart';
 import '../theme/app_theme.dart';
@@ -10,6 +11,7 @@ import '../utils/formatters.dart';
 import '../widgets/contact_form_sheet.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/fixed_location_banner.dart';
+import '../widgets/star_rating_widgets.dart';
 
 class ProviderDetailScreen extends StatelessWidget {
   const ProviderDetailScreen({
@@ -52,6 +54,49 @@ class ProviderDetailScreen extends StatelessWidget {
     );
   }
 
+  Future<void> _submitReview(
+    BuildContext context,
+    CommunityContact contact,
+    ProviderReview? existing,
+  ) async {
+    final user = authController.currentUser;
+    if (user == null) return;
+    final submission = await ReviewFormSheet.show(
+      context,
+      providerName: contact.name,
+      existing: existing,
+    );
+    if (submission == null || !context.mounted) return;
+    await controller.submitProviderReview(
+      providerId: contact.id,
+      authorUserId: user.id,
+      authorName: user.fullName,
+      rating: submission.rating,
+      comment: submission.comment,
+    );
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          existing == null
+              ? 'Submitted ${submission.rating}-star review for ${contact.name}'
+              : 'Updated your review for ${contact.name}',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _deleteReview(
+    BuildContext context,
+    ProviderReview review,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    await controller.deleteProviderReview(review.id);
+    messenger.showSnackBar(
+      const SnackBar(content: Text('Review removed')),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -72,6 +117,12 @@ class ProviderDetailScreen extends StatelessWidget {
         }
 
         final isAdmin = authController.permissions.canAddOrEditContact;
+        final currentUser = authController.currentUser;
+        final reviews = controller.reviewsForProvider(contact.id);
+        final summary = controller.ratingSummaryForProvider(contact.id);
+        final myReview = currentUser == null
+            ? null
+            : controller.userReviewForProvider(contact.id, currentUser.id);
         final isPlaceholder = contact.isInactivePlaceholder;
         final theme = Theme.of(context);
         final colors = theme.colorScheme;
@@ -322,6 +373,228 @@ class ProviderDetailScreen extends StatelessWidget {
                               : 'No additional profile notes entered yet.',
                           style: theme.textTheme.bodyMedium,
                         ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    _ProfileCard(
+                      title: 'Ratings & Reviews',
+                      icon: Icons.star_rounded,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  summary.hasAnyRating
+                                      ? summary.averageRating.toStringAsFixed(1)
+                                      : '—',
+                                  style:
+                                      theme.textTheme.headlineMedium?.copyWith(
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                StarRatingDisplay(
+                                  rating: summary.averageRating,
+                                  size: 18,
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  !summary.hasAnyRating
+                                      ? 'No ratings yet'
+                                      : summary.isShowingSampleOnly
+                                          ? '${summary.sampleReviewCount} sample rating(s)'
+                                          : '${summary.realReviewCount} resident review(s)',
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    color: colors.onSurfaceVariant,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(width: 18),
+                            Expanded(
+                              child: Column(
+                                children: [5, 4, 3, 2, 1].map((star) {
+                                  final count = summary.distribution[star] ?? 0;
+                                  final ratio = summary.reviewCount == 0
+                                      ? 0.0
+                                      : count / summary.reviewCount;
+                                  return Padding(
+                                    padding:
+                                        const EdgeInsets.symmetric(vertical: 2),
+                                    child: Row(
+                                      children: [
+                                        Text(
+                                          '$star',
+                                          style: theme.textTheme.labelSmall
+                                              ?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 3),
+                                        const Icon(
+                                          Icons.star_rounded,
+                                          size: 12,
+                                          color: AppTheme.pinnedAmber,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Expanded(
+                                          child: ClipRRect(
+                                            borderRadius:
+                                                BorderRadius.circular(4),
+                                            child: LinearProgressIndicator(
+                                              value: ratio,
+                                              minHeight: 6,
+                                              color: AppTheme.pinnedAmber,
+                                              backgroundColor: colors
+                                                  .surfaceContainerHighest,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        SizedBox(
+                                          width: 18,
+                                          child: Text(
+                                            '$count',
+                                            textAlign: TextAlign.end,
+                                            style: theme.textTheme.labelSmall,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                }).toList(),
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (summary.isShowingSampleOnly) ...[
+                          const SizedBox(height: 10),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 7,
+                            ),
+                            decoration: BoxDecoration(
+                              color:
+                                  AppTheme.pinnedAmber.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Text(
+                              'Sample Data · Not real resident feedback yet. Replaced automatically once residents submit reviews.',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: AppTheme.pinnedAmber,
+                              ),
+                            ),
+                          ),
+                        ],
+                        if (currentUser != null) ...[
+                          const SizedBox(height: 12),
+                          FilledButton.tonalIcon(
+                            onPressed: () =>
+                                _submitReview(context, contact, myReview),
+                            icon: const Icon(Icons.rate_review_rounded, size: 18),
+                            label: Text(
+                              myReview == null
+                                  ? 'Rate & Review'
+                                  : 'Edit My Review',
+                            ),
+                          ),
+                        ],
+                        if (reviews.isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          const Divider(height: 1),
+                          const SizedBox(height: 8),
+                          ...reviews.map((review) {
+                            final canRemove = isAdmin ||
+                                (!review.isSampleData &&
+                                    currentUser?.id == review.authorUserId);
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 6),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          review.authorName,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: theme.textTheme.bodyMedium
+                                              ?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                      if (review.isSampleData)
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 7,
+                                            vertical: 2,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: AppTheme.pinnedAmber
+                                                .withValues(alpha: 0.14),
+                                            borderRadius:
+                                                BorderRadius.circular(8),
+                                          ),
+                                          child: const Text(
+                                            'Sample Data',
+                                            style: TextStyle(
+                                              fontSize: 10,
+                                              fontWeight: FontWeight.w800,
+                                              color: AppTheme.pinnedAmber,
+                                            ),
+                                          ),
+                                        ),
+                                      if (canRemove)
+                                        IconButton(
+                                          tooltip: 'Delete review',
+                                          visualDensity: VisualDensity.compact,
+                                          onPressed: () =>
+                                              _deleteReview(context, review),
+                                          icon: const Icon(
+                                            Icons.delete_outline_rounded,
+                                            size: 17,
+                                            color: AppTheme.emergencyRed,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                  Row(
+                                    children: [
+                                      StarRatingDisplay(
+                                        rating: review.rating.toDouble(),
+                                        size: 14,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        Formatters.relativeDate(
+                                          review.updatedAt,
+                                        ),
+                                        style: theme.textTheme.labelSmall,
+                                      ),
+                                    ],
+                                  ),
+                                  if (review.comment.isNotEmpty) ...[
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      review.comment,
+                                      style: theme.textTheme.bodySmall?.copyWith(
+                                        color: colors.onSurface,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            );
+                          }),
+                        ],
                       ],
                     ),
                     if (isAdmin) ...[

@@ -2,6 +2,7 @@ import '../core/app_constants.dart';
 import '../models/apartment_structure.dart';
 import '../models/community_contact.dart';
 import '../models/flat_ownership.dart';
+import '../models/provider_review.dart';
 import '../models/rental_house.dart';
 import '../models/resident.dart';
 import '../models/service_catalog.dart';
@@ -319,6 +320,39 @@ abstract final class SeedData {
             ? RentalHouseStatus.occupied
             : RentalHouseStatus.vacant,
         updatedAt: now,
+      );
+    });
+  }
+
+  /// Clearly flagged illustrative sample ratings for the first provider in each
+  /// of the 7 categories. Excluded from live averages automatically as soon as
+  /// real residents submit feedback.
+  static List<ProviderReview> initialProviderReviews() {
+    final now = DateTime.now();
+    const samples = <(String, int)>[
+      ('svc-plumbing-01', 4),
+      ('svc-electrical-01', 5),
+      ('svc-water_supply-01', 4),
+      ('svc-cleaning-01', 5),
+      ('svc-security-01', 4),
+      ('svc-carpentry-01', 5),
+      ('svc-general_maintenance-01', 4),
+    ];
+
+    return List<ProviderReview>.generate(samples.length, (index) {
+      final pair = samples[index];
+      final timestamp = now.subtract(Duration(days: index + 1));
+      return ProviderReview(
+        id: 'rev-sample-${index + 1}',
+        providerId: pair.$1,
+        authorUserId: 'sample-placeholder',
+        authorName: 'Sample Entry (Unverified)',
+        rating: pair.$2,
+        comment:
+            'Illustrative placeholder rating until real residents submit feedback.',
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        isSampleData: true,
       );
     });
   }

@@ -518,5 +518,22 @@ void main() {
     expect(find.text('00000 00001'), findsOneWidget);
     expect(find.text('Inactive'), findsOneWidget);
     expect(find.text('Copy'), findsNothing);
+
+    await tester.scrollUntilVisible(
+      find.text('Ratings & Reviews'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Ratings & Reviews'), findsOneWidget);
+    expect(find.text('Sample Data'), findsOneWidget);
+    expect(find.text('Rate & Review'), findsOneWidget);
+
+    await tester.tap(find.text('Rate & Review'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Submit Review'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 resident review(s)'), findsOneWidget);
+    expect(find.text('Edit My Review'), findsOneWidget);
   });
 }

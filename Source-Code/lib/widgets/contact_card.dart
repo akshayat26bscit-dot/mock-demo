@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/community_contact.dart';
+import '../models/provider_review.dart';
 import '../theme/app_theme.dart';
 
 class ContactCard extends StatelessWidget {
@@ -8,6 +9,7 @@ class ContactCard extends StatelessWidget {
     super.key,
     required this.contact,
     required this.onCopyPhone,
+    this.ratingSummary,
     this.onTap,
     this.onEdit,
     this.onDelete,
@@ -15,6 +17,7 @@ class ContactCard extends StatelessWidget {
 
   final CommunityContact contact;
   final VoidCallback onCopyPhone;
+  final ProviderRatingSummary? ratingSummary;
   final VoidCallback? onTap;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
@@ -227,6 +230,40 @@ class ContactCard extends StatelessWidget {
                                 fontWeight: FontWeight.w800,
                                 color: AppTheme.pinnedAmber,
                               ),
+                            ),
+                          ),
+                        if (ratingSummary != null &&
+                            ratingSummary!.hasAnyRating)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color:
+                                  AppTheme.pinnedAmber.withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.star_rounded,
+                                  size: 12,
+                                  color: AppTheme.pinnedAmber,
+                                ),
+                                const SizedBox(width: 3),
+                                Text(
+                                  ratingSummary!.isShowingSampleOnly
+                                      ? '${ratingSummary!.averageRating.toStringAsFixed(1)} · Sample'
+                                      : '${ratingSummary!.averageRating.toStringAsFixed(1)} (${ratingSummary!.realReviewCount})',
+                                  style: const TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: AppTheme.pinnedAmber,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         if (contact.availability.isNotEmpty)
