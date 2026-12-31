@@ -79,7 +79,7 @@ class DirectoryStorage {
         flatOwnership = SeedData.initialFlatOwnership();
         await saveFlatOwnership(flatOwnership);
       } else {
-        // Non-destructively apply newly configured defaults (e.g. Building B)
+        // Non-destructively apply newly configured defaults (Buildings A, B, C)
         // only when all records for that building are still notConfigured.
         final defaults = SeedData.initialFlatOwnership();
         var upgraded = false;
@@ -87,7 +87,7 @@ class DirectoryStorage {
             .where((r) => r.isConfigured)
             .map((r) => r.buildingCode.toUpperCase())
             .toSet();
-        for (final buildingCode in const <String>['A', 'B']) {
+        for (final buildingCode in const <String>['A', 'B', 'C']) {
           if (configuredCodes.contains(buildingCode)) continue;
           final defaultByUnit = <String, FlatOwnershipRecord>{
             for (final d in defaults.where((d) => d.buildingCode == buildingCode))

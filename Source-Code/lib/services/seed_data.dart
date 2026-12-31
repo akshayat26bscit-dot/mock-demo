@@ -358,11 +358,11 @@ abstract final class SeedData {
     ];
   }
 
-  /// Configures Building 1 (Building A - Hill View) with 7 Sold flats
-  /// (A-101 to A-107) and 3 Unsold flats (A-108 to A-110), and Building 2
-  /// (Building B - Coconut Grove) with 8 Sold flats (B-101 to B-108) and
-  /// 2 Unsold flats (B-109 to B-110). Both start without fake owner names so
-  /// the administrator enters actual owner details. Building C remains pending.
+  /// Configures all 3 buildings (10 flats each, 30 flats total):
+  /// - Building 1 (A - Hill View): 7 Sold (A-101..A-107), 3 Unsold (A-108..A-110)
+  /// - Building 2 (B - Coconut Grove): 8 Sold (B-101..B-108), 2 Unsold (B-109..B-110)
+  /// - Building 3 (C - Temple View): 4 Sold (C-101..C-104), 6 Unsold (C-105..C-110)
+  /// Owner fields start empty so the administrator enters actual owner details.
   static List<FlatOwnershipRecord> initialFlatOwnership() {
     final now = DateTime.now();
     final records = <FlatOwnershipRecord>[];
@@ -376,6 +376,8 @@ abstract final class SeedData {
           status = i < 7 ? FlatSaleStatus.sold : FlatSaleStatus.unsold;
         } else if (building.code == 'B') {
           status = i < 8 ? FlatSaleStatus.sold : FlatSaleStatus.unsold;
+        } else if (building.code == 'C') {
+          status = i < 4 ? FlatSaleStatus.sold : FlatSaleStatus.unsold;
         } else {
           status = FlatSaleStatus.notConfigured;
         }

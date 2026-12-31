@@ -177,8 +177,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Flats'));
     await tester.pumpAndSettle();
-    expect(find.text('15 Sold'), findsOneWidget);
-    expect(find.text('5 Unsold'), findsOneWidget);
+    expect(find.text('19 Sold'), findsOneWidget);
+    expect(find.text('11 Unsold'), findsOneWidget);
 
     await tester.scrollUntilVisible(
       find.text('Building B - Coconut Grove'),
@@ -194,6 +194,40 @@ void main() {
     expect(find.text('8 Sold'), findsOneWidget);
     expect(find.text('2 Unsold'), findsOneWidget);
     expect(find.text('B-101'), findsOneWidget);
+  });
+
+  testWidgets('shows Building 3 4 Sold / 6 Unsold and opens Building 3 Owners', (tester) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      ConnectaCommunityApp(
+        controller: seededController(),
+        authController: signedInAuth(UserRole.admin),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Flats'));
+    await tester.pumpAndSettle();
+    expect(find.text('19 Sold'), findsOneWidget);
+    expect(find.text('11 Unsold'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      find.text('Building C - Temple View'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('4 Sold'), findsOneWidget);
+    expect(find.text('6 Unsold'), findsOneWidget);
+    await tester.tap(find.text('Manage Owners').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Building 3 Owners'), findsOneWidget);
+    expect(find.text('4 Sold'), findsOneWidget);
+    expect(find.text('6 Unsold'), findsOneWidget);
+    expect(find.text('C-101'), findsOneWidget);
   });
 
   testWidgets('renders tablet navigation rail on medium screens', (tester) async {
