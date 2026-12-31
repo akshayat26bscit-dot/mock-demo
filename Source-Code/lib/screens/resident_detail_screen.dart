@@ -284,6 +284,7 @@ class ResidentDetailScreen extends StatelessWidget {
                   onPressed: () => AppRoutes.openResidentForm(
                     context,
                     controller: controller,
+                    authController: authController,
                     existing: resident,
                   ),
                   icon: const Icon(Icons.edit_rounded),
@@ -438,6 +439,7 @@ class ResidentDetailScreen extends StatelessWidget {
                                             AppRoutes.openResidentForm(
                                           context,
                                           controller: controller,
+                                          authController: authController,
                                           existing: resident,
                                         ),
                                         style: OutlinedButton.styleFrom(

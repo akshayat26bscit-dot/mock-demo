@@ -3,21 +3,25 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/app_constants.dart';
 import '../models/resident.dart';
+import '../providers/auth_controller.dart';
 import '../providers/community_controller.dart';
 import '../theme/app_theme.dart';
 import '../utils/validators.dart';
+import '../widgets/empty_state.dart';
 import '../widgets/fixed_location_banner.dart';
 
 class ResidentFormScreen extends StatefulWidget {
   const ResidentFormScreen({
     super.key,
     required this.controller,
+    this.authController,
     this.existing,
     this.initialBlock,
     this.initialDoorNumber,
   });
 
   final CommunityController controller;
+  final AuthController? authController;
   final Resident? existing;
   final String? initialBlock;
   final String? initialDoorNumber;
@@ -173,6 +177,26 @@ class _ResidentFormScreenState extends State<ResidentFormScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final auth = widget.authController;
+    if (auth != null) {
+      final user = auth.currentUser;
+      final allowed = user != null &&
+          (_isEditing
+              ? auth.permissions.canEditResident(user, widget.existing!)
+              : auth.permissions.canAddResident);
+      if (!allowed) {
+        return Scaffold(
+          appBar: AppBar(title: Text(_isEditing ? 'Update Resident' : 'Add Resident')),
+          body: const EmptyState(
+            icon: Icons.admin_panel_settings_outlined,
+            title: 'Authorized administrator access required',
+            message:
+                'Only authorized administrators can add or modify other residents\' records.',
+          ),
+        );
+      }
+    }
+
     return Scaffold(
       appBar: AppBar(
         title: Text(_isEditing ? 'Update Resident' : 'Add Resident'),

@@ -461,6 +461,25 @@ class CommunityScreen extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           child: Column(
             children: [
+              if (perms.canAccessAdminManagement) ...[
+                ListTile(
+                  leading: const Icon(Icons.dashboard_customize_rounded),
+                  title: const Text(
+                    'Admin Management',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  subtitle: const Text(
+                    'Add, edit & delete apartment, rental, resident & service provider records',
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => AppRoutes.openAdminManagement(
+                    context,
+                    controller: controller,
+                    authController: authController,
+                  ),
+                ),
+                const Divider(height: 1),
+              ],
               if (perms.canManageUsers) ...[
                 ListTile(
                   leading: const Icon(Icons.admin_panel_settings_rounded),

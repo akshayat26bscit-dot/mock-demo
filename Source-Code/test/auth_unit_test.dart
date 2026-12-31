@@ -62,25 +62,32 @@ void main() {
       expect(residentPerms.canEditResident(residentUser, otherResident), isFalse);
 
       const coordPerms = RolePermissions(UserRole.coordinator);
-      expect(coordPerms.canAddResident, isTrue);
-      expect(coordPerms.canEditAnyResident, isTrue);
-      expect(coordPerms.canVerifyOrToggleStatus, isTrue);
-      expect(coordPerms.canAddOrEditContact, isTrue);
+      expect(coordPerms.canAddResident, isFalse);
+      expect(coordPerms.canEditAnyResident, isFalse);
+      expect(coordPerms.canVerifyOrToggleStatus, isFalse);
+      expect(coordPerms.canAddOrEditContact, isFalse);
       expect(coordPerms.canExportBackup, isTrue);
       expect(coordPerms.canDeleteResident, isFalse);
       expect(coordPerms.canDeleteContact, isFalse);
       expect(coordPerms.canImportBackup, isFalse);
       expect(coordPerms.canResetSampleData, isFalse);
       expect(coordPerms.canManageUsers, isFalse);
+      expect(coordPerms.canAccessAdminManagement, isFalse);
 
       const adminPerms = RolePermissions(UserRole.admin);
       expect(adminPerms.canAddResident, isTrue);
+      expect(adminPerms.canEditAnyResident, isTrue);
+      expect(adminPerms.canVerifyOrToggleStatus, isTrue);
+      expect(adminPerms.canAddOrEditContact, isTrue);
       expect(adminPerms.canDeleteResident, isTrue);
       expect(adminPerms.canDeleteContact, isTrue);
       expect(adminPerms.canExportBackup, isTrue);
       expect(adminPerms.canImportBackup, isTrue);
       expect(adminPerms.canResetSampleData, isTrue);
       expect(adminPerms.canManageUsers, isTrue);
+      expect(adminPerms.canManageFlatOwnership, isTrue);
+      expect(adminPerms.canManageRentals, isTrue);
+      expect(adminPerms.canAccessAdminManagement, isTrue);
     });
   });
 

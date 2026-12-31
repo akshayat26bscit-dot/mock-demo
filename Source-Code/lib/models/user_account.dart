@@ -34,19 +34,15 @@ class RolePermissions {
 
   final UserRole role;
 
-  bool get canAddResident =>
-      role == UserRole.coordinator || role == UserRole.admin;
+  bool get canAddResident => role == UserRole.admin;
 
-  bool get canEditAnyResident =>
-      role == UserRole.coordinator || role == UserRole.admin;
+  bool get canEditAnyResident => role == UserRole.admin;
 
-  bool get canVerifyOrToggleStatus =>
-      role == UserRole.coordinator || role == UserRole.admin;
+  bool get canVerifyOrToggleStatus => role == UserRole.admin;
 
   bool get canDeleteResident => role == UserRole.admin;
 
-  bool get canAddOrEditContact =>
-      role == UserRole.coordinator || role == UserRole.admin;
+  bool get canAddOrEditContact => role == UserRole.admin;
 
   bool get canDeleteContact => role == UserRole.admin;
 
@@ -62,6 +58,8 @@ class RolePermissions {
   bool get canManageFlatOwnership => role == UserRole.admin;
 
   bool get canManageRentals => role == UserRole.admin;
+
+  bool get canAccessAdminManagement => role == UserRole.admin;
 
   bool canEditResident(UserAccount user, Resident resident) {
     if (canEditAnyResident) return true;

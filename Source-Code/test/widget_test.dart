@@ -425,8 +425,8 @@ void main() {
     expect(find.text('Pending family details'), findsWidgets);
   });
 
-  testWidgets('opens Add Resident form and validates required inputs', (tester) async {
-    tester.view.physicalSize = const Size(390, 844);
+  testWidgets('removes Add Resident from Home and Directory and restricts CRUD to Admin Management', (tester) async {
+    tester.view.physicalSize = const Size(1280, 900);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -434,15 +434,41 @@ void main() {
     await tester.pumpWidget(
       ConnectaCommunityApp(
         controller: seededController(),
-        authController: signedInAuth(UserRole.coordinator),
+        authController: signedInAuth(UserRole.admin),
       ),
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Add Resident'));
+    // Even Admins do not see Add Resident on Home or in the Directory portal.
+    expect(find.text('Add Resident'), findsNothing);
+    expect(find.text('Admin Panel'), findsOneWidget);
+
+    await tester.tap(find.text('Open Directory'));
+    await tester.pumpAndSettle();
+    expect(find.text('Add Resident'), findsNothing);
+    await tester.tap(find.text('Member Records'));
+    await tester.pumpAndSettle();
+    expect(find.text('Add Resident'), findsNothing);
+
+    // Go back Home and open Admin Management to manage all 4 record types.
+    await tester.tap(find.text('Home'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Admin Panel'));
     await tester.pumpAndSettle();
 
+    expect(find.text('Admin Management'), findsOneWidget);
+    expect(find.text('Apartment Records'), findsOneWidget);
+    expect(find.text('Rental Building Records'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Resident Records'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Resident Records'), findsOneWidget);
     expect(find.text('Add Resident'), findsOneWidget);
+
+    await tester.tap(find.text('Add Resident'));
+    await tester.pumpAndSettle();
     expect(find.text('Coimbatore-Senjerimalai'), findsOneWidget);
     expect(find.text('Fixed'), findsOneWidget);
     await tester.tap(find.text('Save'));

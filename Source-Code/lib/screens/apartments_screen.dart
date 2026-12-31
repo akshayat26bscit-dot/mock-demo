@@ -97,6 +97,7 @@ class _ApartmentsScreenState extends State<ApartmentsScreen> {
       AppRoutes.openResidentForm(
         context,
         controller: widget.controller,
+        authController: widget.authController,
         initialBlock: unit.building.displayName,
         initialDoorNumber: unit.unitCode,
       );

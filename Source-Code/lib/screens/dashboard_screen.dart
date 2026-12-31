@@ -158,12 +158,14 @@ class DashboardScreen extends StatelessWidget {
                     isWide: isTablet,
                     userName: authController.currentUser?.fullName,
                     roleLabel: authController.currentRole.label,
-                    canAddResident: authController.permissions.canAddResident,
+                    canAccessAdmin:
+                        authController.permissions.canAccessAdminManagement,
                     onOpenApartments: () => onOpenApartments(null),
                     onOpenDirectory: onOpenDirectory,
-                    onAddResident: () => AppRoutes.openResidentForm(
+                    onOpenAdmin: () => AppRoutes.openAdminManagement(
                       context,
                       controller: controller,
+                      authController: authController,
                     ),
                     onOpenContacts: onOpenContacts,
                   ),
@@ -403,10 +405,10 @@ class _HeroBanner extends StatelessWidget {
     required this.buildingCount,
     required this.isWide,
     required this.roleLabel,
-    required this.canAddResident,
+    required this.canAccessAdmin,
     required this.onOpenApartments,
     required this.onOpenDirectory,
-    required this.onAddResident,
+    required this.onOpenAdmin,
     required this.onOpenContacts,
     this.userName,
   });
@@ -418,10 +420,10 @@ class _HeroBanner extends StatelessWidget {
   final bool isWide;
   final String? userName;
   final String roleLabel;
-  final bool canAddResident;
+  final bool canAccessAdmin;
   final VoidCallback onOpenApartments;
   final VoidCallback onOpenDirectory;
-  final VoidCallback onAddResident;
+  final VoidCallback onOpenAdmin;
   final VoidCallback onOpenContacts;
 
   @override
@@ -553,9 +555,9 @@ class _HeroBanner extends StatelessWidget {
                       icon: const Icon(Icons.apartment_rounded),
                       label: const Text('30 Flats'),
                     ),
-                    if (canAddResident)
+                    if (canAccessAdmin)
                       OutlinedButton.icon(
-                        onPressed: onAddResident,
+                        onPressed: onOpenAdmin,
                         style: OutlinedButton.styleFrom(
                           foregroundColor: Colors.white,
                           backgroundColor: Colors.white.withValues(alpha: 0.12),
@@ -563,8 +565,8 @@ class _HeroBanner extends StatelessWidget {
                             color: Colors.white.withValues(alpha: 0.65),
                           ),
                         ),
-                        icon: const Icon(Icons.person_add_rounded),
-                        label: const Text('Add Resident'),
+                        icon: const Icon(Icons.admin_panel_settings_rounded),
+                        label: const Text('Admin Panel'),
                       ),
                     OutlinedButton.icon(
                       onPressed: onOpenContacts,
@@ -804,7 +806,7 @@ class _RecentSection extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.all(20),
               child: Text(
-                'No directory entries yet. Tap "Add Resident" to get started.',
+                'No directory entries yet. Authorized administrators can add records in Admin Management.',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: colors.onSurfaceVariant,
                 ),

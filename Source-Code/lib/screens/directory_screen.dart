@@ -11,9 +11,7 @@ import '../routes/app_routes.dart';
 import '../theme/app_theme.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/filter_sheet.dart';
-import '../widgets/flat_ownership_sheet.dart';
 import '../widgets/official_directory_card.dart';
-import '../widgets/rental_house_sheet.dart';
 import '../widgets/resident_card.dart';
 
 enum _DirectoryMode { official, members }
@@ -82,52 +80,6 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
     widget.controller.clearFilters();
   }
 
-  Future<void> _editOfficialEntry(CommunityDirectoryEntry entry) async {
-    if (entry.isOwner && entry.sourceOwnership != null) {
-      final updated = await FlatOwnershipSheet.show(
-        context,
-        record: entry.sourceOwnership!,
-        buildingLabel: '${entry.buildingNumber} · ${entry.buildingName}',
-      );
-      if (updated == null || !mounted) return;
-      await widget.controller.saveFlatOwnership(updated);
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            updated.isSold
-                ? (updated.hasOwnerDetails
-                    ? 'Updated owner details for ${updated.unitCode}'
-                    : 'Marked ${updated.unitCode} as Sold (details pending)')
-                : 'Marked ${updated.unitCode} as Unsold (removed from owners list)',
-          ),
-        ),
-      );
-      return;
-    }
-
-    if (entry.isRentedFamily && entry.sourceRental != null) {
-      final updated = await RentalHouseSheet.show(
-        context,
-        house: entry.sourceRental!,
-      );
-      if (updated == null || !mounted) return;
-      await widget.controller.saveRentalHouse(updated);
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            updated.isOccupied
-                ? (updated.hasFamilyDetails
-                    ? 'Updated rented family for ${updated.houseCode}'
-                    : 'Marked ${updated.houseCode} as Occupied (details pending)')
-                : 'Marked ${updated.houseCode} as Vacant',
-          ),
-        ),
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -184,18 +136,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
               ],
             ],
           ),
-          floatingActionButton: (!isOfficialMode &&
-                  widget.authController.permissions.canAddResident)
-              ? FloatingActionButton.extended(
-                  heroTag: 'add_resident_fab',
-                  onPressed: () => AppRoutes.openResidentForm(
-                    context,
-                    controller: widget.controller,
-                  ),
-                  icon: const Icon(Icons.person_add_rounded),
-                  label: const Text('Add Resident'),
-                )
-              : null,
+          floatingActionButton: null,
           body: SafeArea(
             child: Center(
               child: ConstrainedBox(
@@ -277,8 +218,6 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
     required double hPad,
   }) {
     final viewerRole = widget.authController.currentRole;
-    final canEdit = widget.authController.permissions.canManageFlatOwnership ||
-        widget.authController.permissions.canManageRentals;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
@@ -490,7 +429,6 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                   ? _buildTwoColumnOfficialList(
                       filtered,
                       viewerRole: viewerRole,
-                      canEdit: canEdit,
                       hPad: hPad,
                     )
                   : ListView.separated(
@@ -500,7 +438,6 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                       itemBuilder: (context, index) => _buildOfficialCard(
                         filtered[index],
                         viewerRole: viewerRole,
-                        canEdit: canEdit,
                       ),
                     ),
         ),
@@ -511,7 +448,6 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
   Widget _buildTwoColumnOfficialList(
     List<CommunityDirectoryEntry> items, {
     required UserRole viewerRole,
-    required bool canEdit,
     required double hPad,
   }) {
     final rowCount = (items.length + 1) ~/ 2;
@@ -530,7 +466,6 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                 child: _buildOfficialCard(
                   items[leftIdx],
                   viewerRole: viewerRole,
-                  canEdit: canEdit,
                 ),
               ),
               const SizedBox(width: 12),
@@ -539,7 +474,6 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                     ? _buildOfficialCard(
                         items[rightIdx],
                         viewerRole: viewerRole,
-                        canEdit: canEdit,
                       )
                     : const SizedBox.shrink(),
               ),
@@ -553,7 +487,6 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
   Widget _buildOfficialCard(
     CommunityDirectoryEntry entry, {
     required UserRole viewerRole,
-    required bool canEdit,
   }) {
     final canCopy = entry.phone.isNotEmpty;
     return OfficialDirectoryCard(
@@ -562,7 +495,8 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
       onCopyPhone: canCopy
           ? () => _copyPhone(entry.unitLabel, entry.phone)
           : null,
-      onEdit: canEdit ? () => _editOfficialEntry(entry) : null,
+      // Add/edit/delete actions are centralized inside Admin Management.
+      onEdit: null,
     );
   }
 
@@ -726,20 +660,9 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                   title: 'No matching residents',
                   message: filter.hasAnyFilter
                       ? 'Try changing your search text or clearing active filters.'
-                      : 'Add the first resident record to start organizing your Senjerimalai directory.',
-                  actionLabel: filter.hasAnyFilter
-                      ? 'Clear filters'
-                      : widget.authController.permissions.canAddResident
-                          ? 'Add Resident'
-                          : null,
-                  onAction: filter.hasAnyFilter
-                      ? _clearAllFilters
-                      : widget.authController.permissions.canAddResident
-                          ? () => AppRoutes.openResidentForm(
-                                context,
-                                controller: widget.controller,
-                              )
-                          : null,
+                      : 'Authorized administrators can add member records inside Admin Management.',
+                  actionLabel: filter.hasAnyFilter ? 'Clear filters' : null,
+                  onAction: filter.hasAnyFilter ? _clearAllFilters : null,
                 )
               : filter.groupByBlock
                   ? _buildGroupedList(residents, useGrid, hPad)
