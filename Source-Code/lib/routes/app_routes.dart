@@ -6,6 +6,7 @@ import '../providers/community_controller.dart';
 import '../screens/admin_management_screen.dart';
 import '../screens/building_ownership_screen.dart';
 import '../screens/category_providers_screen.dart';
+import '../screens/emergency_help_screen.dart';
 import '../screens/issue_portal_screen.dart';
 import '../screens/provider_detail_screen.dart';
 import '../screens/rental_building_screen.dart';
@@ -124,6 +125,14 @@ abstract final class AppRoutes {
           authController: authController,
           category: category,
         ),
+      ),
+    );
+  }
+
+  static Future<void> openEmergencyHelp(BuildContext context) {
+    return Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => const EmergencyHelpScreen(),
       ),
     );
   }

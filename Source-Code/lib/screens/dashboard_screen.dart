@@ -228,6 +228,7 @@ class DashboardScreen extends StatelessWidget {
                       controller: controller,
                       authController: authController,
                     ),
+                    onOpenEmergency: () => AppRoutes.openEmergencyHelp(context),
                   ),
                   const SizedBox(height: 22),
                   GridView(
@@ -441,6 +442,49 @@ class DashboardScreen extends StatelessWidget {
                       ),
                     ),
                   ),
+                  const SizedBox(height: 12),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: AppTheme.emergencyRed.withValues(alpha: 0.06),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: AppTheme.emergencyRed.withValues(alpha: 0.28),
+                      ),
+                    ),
+                    child: ListTile(
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 4,
+                      ),
+                      leading: Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: AppTheme.emergencyRed.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(
+                          Icons.emergency_rounded,
+                          color: AppTheme.emergencyRed,
+                        ),
+                      ),
+                      title: const Text(
+                        'Emergency Help (112)',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: AppTheme.emergencyRed,
+                        ),
+                      ),
+                      subtitle: const Text(
+                        'India 112 · Ambulance (108) · Fire (101) · Police (100)',
+                      ),
+                      trailing: const Icon(
+                        Icons.chevron_right_rounded,
+                        color: AppTheme.emergencyRed,
+                      ),
+                      onTap: () => AppRoutes.openEmergencyHelp(context),
+                    ),
+                  ),
                   const SizedBox(height: 26),
                   if (isDesktop)
                     Row(
@@ -524,6 +568,7 @@ class _HeroBanner extends StatelessWidget {
     required this.onOpenAdmin,
     required this.onOpenContacts,
     required this.onOpenIssues,
+    required this.onOpenEmergency,
     this.userName,
   });
 
@@ -540,6 +585,7 @@ class _HeroBanner extends StatelessWidget {
   final VoidCallback onOpenAdmin;
   final VoidCallback onOpenContacts;
   final VoidCallback onOpenIssues;
+  final VoidCallback onOpenEmergency;
 
   @override
   Widget build(BuildContext context) {
@@ -704,6 +750,15 @@ class _HeroBanner extends StatelessWidget {
                       ),
                       icon: const Icon(Icons.report_problem_rounded),
                       label: const Text('Issues'),
+                    ),
+                    FilledButton.icon(
+                      onPressed: onOpenEmergency,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppTheme.emergencyRed,
+                        foregroundColor: Colors.white,
+                      ),
+                      icon: const Icon(Icons.emergency_rounded),
+                      label: const Text('112 SOS'),
                     ),
                   ],
                 ),

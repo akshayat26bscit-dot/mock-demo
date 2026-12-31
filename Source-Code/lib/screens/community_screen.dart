@@ -463,6 +463,28 @@ class CommunityScreen extends StatelessWidget {
             children: [
               ListTile(
                 leading: const Icon(
+                  Icons.emergency_rounded,
+                  color: AppTheme.emergencyRed,
+                ),
+                title: const Text(
+                  'Emergency Help (112)',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.emergencyRed,
+                  ),
+                ),
+                subtitle: const Text(
+                  'India 112 · Ambulance (108), Fire (101), Police (100)',
+                ),
+                trailing: const Icon(
+                  Icons.chevron_right_rounded,
+                  color: AppTheme.emergencyRed,
+                ),
+                onTap: () => AppRoutes.openEmergencyHelp(context),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(
                   Icons.report_problem_rounded,
                   color: AppTheme.pinnedAmber,
                 ),

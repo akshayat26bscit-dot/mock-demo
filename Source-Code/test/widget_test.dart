@@ -864,4 +864,40 @@ void main() {
     expect(find.text('Status History'), findsOneWidget);
     expect(controller.unreadResidentNotificationsCount(residentUser.id), 0);
   });
+
+  testWidgets('Emergency Help displays India 112, Ambulance, Fire, and Police options', (tester) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      ConnectaCommunityApp(
+        controller: seededController(),
+        authController: signedInAuth(UserRole.resident),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('112 SOS'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Emergency Help'), findsOneWidget);
+    expect(find.text('112'), findsOneWidget);
+    expect(find.text('India National Emergency Helpline'), findsOneWidget);
+    expect(find.text('Call 112 Now'), findsOneWidget);
+    expect(find.text('Ambulance'), findsOneWidget);
+    expect(find.text('108'), findsOneWidget);
+    expect(find.text('Fire & Rescue'), findsOneWidget);
+    expect(find.text('101'), findsOneWidget);
+    expect(find.text('Police Assistance'), findsOneWidget);
+    expect(find.text('100'), findsOneWidget);
+    expect(find.text('Coimbatore-Senjerimalai'), findsWidgets);
+
+    await tester.tap(find.text('Call 112 Now'));
+    await tester.pumpAndSettle();
+    expect(find.text('tel:112'), findsOneWidget);
+    expect(find.text('Copy 112 to Dial'), findsOneWidget);
+    expect(find.text('Copy Address for Responder'), findsOneWidget);
+  });
 }

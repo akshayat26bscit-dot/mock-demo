@@ -349,6 +349,50 @@ class _ContactsScreenState extends State<ContactsScreen> {
             ],
           ),
         ),
+        const SizedBox(height: 12),
+        Container(
+          decoration: BoxDecoration(
+            color: AppTheme.emergencyRed.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: AppTheme.emergencyRed.withValues(alpha: 0.3),
+            ),
+          ),
+          child: ListTile(
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+            leading: Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: AppTheme.emergencyRed,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(
+                Icons.emergency_rounded,
+                color: Colors.white,
+                size: 21,
+              ),
+            ),
+            title: const Text(
+              'Need Urgent Emergency Help? Call 112',
+              style: TextStyle(
+                fontWeight: FontWeight.w800,
+                fontSize: 13.5,
+                color: AppTheme.emergencyRed,
+              ),
+            ),
+            subtitle: const Text(
+              'Ambulance 108 · Fire 101 · Police 100',
+              style: TextStyle(fontSize: 12),
+            ),
+            trailing: const Icon(
+              Icons.chevron_right_rounded,
+              color: AppTheme.emergencyRed,
+            ),
+            onTap: () => AppRoutes.openEmergencyHelp(context),
+          ),
+        ),
         const SizedBox(height: 16),
         GridView.builder(
           shrinkWrap: true,
