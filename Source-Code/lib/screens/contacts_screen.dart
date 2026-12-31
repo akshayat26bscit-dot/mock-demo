@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/app_constants.dart';
 import '../models/community_contact.dart';
+import '../providers/auth_controller.dart';
 import '../providers/community_controller.dart';
 import '../theme/app_theme.dart';
 import '../widgets/contact_card.dart';
@@ -10,9 +11,14 @@ import '../widgets/contact_form_sheet.dart';
 import '../widgets/empty_state.dart';
 
 class ContactsScreen extends StatefulWidget {
-  const ContactsScreen({super.key, required this.controller});
+  const ContactsScreen({
+    super.key,
+    required this.controller,
+    required this.authController,
+  });
 
   final CommunityController controller;
+  final AuthController authController;
 
   @override
   State<ContactsScreen> createState() => _ContactsScreenState();
@@ -112,16 +118,19 @@ class _ContactsScreenState extends State<ContactsScreen> {
           query: _searchController.text,
           category: _selectedCategory,
         );
+        final perms = widget.authController.permissions;
         final colors = Theme.of(context).colorScheme;
 
         return Scaffold(
           appBar: AppBar(title: const Text('Essential Contacts')),
-          floatingActionButton: FloatingActionButton.extended(
-            heroTag: 'add_contact_fab',
-            onPressed: _addContact,
-            icon: const Icon(Icons.add_call),
-            label: const Text('Add Contact'),
-          ),
+          floatingActionButton: perms.canAddOrEditContact
+              ? FloatingActionButton.extended(
+                  heroTag: 'add_contact_fab',
+                  onPressed: _addContact,
+                  icon: const Icon(Icons.add_call),
+                  label: const Text('Add Contact'),
+                )
+              : null,
           body: SafeArea(
             child: Center(
               child: ConstrainedBox(
@@ -257,9 +266,12 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                           contact: contact,
                                           onCopyPhone: () =>
                                               _copyPhone(contact),
-                                          onEdit: () => _editContact(contact),
-                                          onDelete: () =>
-                                              _deleteContact(contact),
+                                          onEdit: perms.canAddOrEditContact
+                                              ? () => _editContact(contact)
+                                              : null,
+                                          onDelete: perms.canDeleteContact
+                                              ? () => _deleteContact(contact)
+                                              : null,
                                         );
                                       },
                                     )
@@ -279,9 +291,12 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                           contact: contact,
                                           onCopyPhone: () =>
                                               _copyPhone(contact),
-                                          onEdit: () => _editContact(contact),
-                                          onDelete: () =>
-                                              _deleteContact(contact),
+                                          onEdit: perms.canAddOrEditContact
+                                              ? () => _editContact(contact)
+                                              : null,
+                                          onDelete: perms.canDeleteContact
+                                              ? () => _deleteContact(contact)
+                                              : null,
                                         );
                                       },
                                     ),

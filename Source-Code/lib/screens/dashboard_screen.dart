@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/app_constants.dart';
 import '../models/resident.dart';
+import '../providers/auth_controller.dart';
 import '../providers/community_controller.dart';
 import '../routes/app_routes.dart';
 import '../theme/app_theme.dart';
@@ -14,11 +15,13 @@ class DashboardScreen extends StatelessWidget {
   const DashboardScreen({
     super.key,
     required this.controller,
+    required this.authController,
     required this.onOpenDirectory,
     required this.onOpenContacts,
   });
 
   final CommunityController controller;
+  final AuthController authController;
   final VoidCallback onOpenDirectory;
   final VoidCallback onOpenContacts;
 
@@ -147,6 +150,9 @@ class DashboardScreen extends StatelessWidget {
                     totalMembers: controller.totalPeopleCount,
                     blockCount: controller.availableBlocks.length,
                     isWide: isTablet,
+                    userName: authController.currentUser?.fullName,
+                    roleLabel: authController.currentRole.label,
+                    canAddResident: authController.permissions.canAddResident,
                     onOpenDirectory: onOpenDirectory,
                     onAddResident: () => AppRoutes.openResidentForm(
                       context,
@@ -284,6 +290,7 @@ class DashboardScreen extends StatelessWidget {
                           flex: 3,
                           child: _RecentSection(
                             controller: controller,
+                            authController: authController,
                             recent: recent,
                             onOpenDirectory: onOpenDirectory,
                             onCopyPhone: (name, phone) =>
@@ -295,6 +302,7 @@ class DashboardScreen extends StatelessWidget {
                           flex: 2,
                           child: _PinnedSection(
                             controller: controller,
+                            authController: authController,
                             favorites: favorites,
                             onOpenDirectory: onOpenDirectory,
                             onCopyPhone: (name, phone) =>
@@ -307,6 +315,7 @@ class DashboardScreen extends StatelessWidget {
                     if (favorites.isNotEmpty) ...[
                       _PinnedSection(
                         controller: controller,
+                        authController: authController,
                         favorites: favorites,
                         onOpenDirectory: onOpenDirectory,
                         onCopyPhone: (name, phone) =>
@@ -316,6 +325,7 @@ class DashboardScreen extends StatelessWidget {
                     ],
                     _RecentSection(
                       controller: controller,
+                      authController: authController,
                       recent: recent,
                       onOpenDirectory: onOpenDirectory,
                       onCopyPhone: (name, phone) =>
@@ -338,15 +348,21 @@ class _HeroBanner extends StatelessWidget {
     required this.totalMembers,
     required this.blockCount,
     required this.isWide,
+    required this.roleLabel,
+    required this.canAddResident,
     required this.onOpenDirectory,
     required this.onAddResident,
     required this.onOpenContacts,
+    this.userName,
   });
 
   final int households;
   final int totalMembers;
   final int blockCount;
   final bool isWide;
+  final String? userName;
+  final String roleLabel;
+  final bool canAddResident;
   final VoidCallback onOpenDirectory;
   final VoidCallback onAddResident;
   final VoidCallback onOpenContacts;
@@ -407,22 +423,28 @@ class _HeroBanner extends StatelessWidget {
                       color: Colors.white.withValues(alpha: 0.25),
                     ),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
+                      const Icon(
                         Icons.verified_user_rounded,
                         size: 13,
                         color: Colors.white,
                       ),
-                      SizedBox(width: 5),
-                      Text(
-                        'SENJERIMALAI DIRECTORY HUB',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 10.5,
-                          letterSpacing: 0.9,
-                          fontWeight: FontWeight.w800,
+                      const SizedBox(width: 5),
+                      Flexible(
+                        child: Text(
+                          userName == null
+                              ? 'SENJERIMALAI DIRECTORY HUB'
+                              : '${roleLabel.toUpperCase()} · $userName',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 10.5,
+                            letterSpacing: 0.7,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
                     ],
@@ -462,18 +484,19 @@ class _HeroBanner extends StatelessWidget {
                       icon: const Icon(Icons.search_rounded),
                       label: const Text('Open Directory'),
                     ),
-                    OutlinedButton.icon(
-                      onPressed: onAddResident,
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.white,
-                        backgroundColor: Colors.white.withValues(alpha: 0.12),
-                        side: BorderSide(
-                          color: Colors.white.withValues(alpha: 0.65),
+                    if (canAddResident)
+                      OutlinedButton.icon(
+                        onPressed: onAddResident,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          backgroundColor: Colors.white.withValues(alpha: 0.12),
+                          side: BorderSide(
+                            color: Colors.white.withValues(alpha: 0.65),
+                          ),
                         ),
+                        icon: const Icon(Icons.person_add_rounded),
+                        label: const Text('Add Resident'),
                       ),
-                      icon: const Icon(Icons.person_add_rounded),
-                      label: const Text('Add Resident'),
-                    ),
                     OutlinedButton.icon(
                       onPressed: onOpenContacts,
                       style: OutlinedButton.styleFrom(
@@ -603,12 +626,14 @@ class _BlockTile extends StatelessWidget {
 class _PinnedSection extends StatelessWidget {
   const _PinnedSection({
     required this.controller,
+    required this.authController,
     required this.favorites,
     required this.onOpenDirectory,
     required this.onCopyPhone,
   });
 
   final CommunityController controller;
+  final AuthController authController;
   final List<Resident> favorites;
   final VoidCallback onOpenDirectory;
   final void Function(String name, String phone) onCopyPhone;
@@ -655,6 +680,7 @@ class _PinnedSection extends StatelessWidget {
                     onTap: () => AppRoutes.openResidentDetail(
                       context,
                       controller: controller,
+                      authController: authController,
                       residentId: resident.id,
                     ),
                     onToggleFavorite: () =>
@@ -672,12 +698,14 @@ class _PinnedSection extends StatelessWidget {
 class _RecentSection extends StatelessWidget {
   const _RecentSection({
     required this.controller,
+    required this.authController,
     required this.recent,
     required this.onOpenDirectory,
     required this.onCopyPhone,
   });
 
   final CommunityController controller;
+  final AuthController authController;
   final List<Resident> recent;
   final VoidCallback onOpenDirectory;
   final void Function(String name, String phone) onCopyPhone;
@@ -721,6 +749,7 @@ class _RecentSection extends StatelessWidget {
                     onTap: () => AppRoutes.openResidentDetail(
                       context,
                       controller: controller,
+                      authController: authController,
                       residentId: resident.id,
                     ),
                     onToggleFavorite: () =>

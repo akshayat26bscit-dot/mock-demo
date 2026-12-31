@@ -2,8 +2,12 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_constants.dart';
+import '../models/user_account.dart';
+import '../providers/auth_controller.dart';
 import '../providers/community_controller.dart';
+import '../routes/app_routes.dart';
 import '../theme/app_theme.dart';
+import '../utils/formatters.dart';
 import '../widgets/brand_logo.dart';
 import '../widgets/fixed_location_banner.dart';
 
@@ -11,10 +15,12 @@ class CommunityScreen extends StatelessWidget {
   const CommunityScreen({
     super.key,
     required this.controller,
+    required this.authController,
     required this.onOpenDirectoryBlock,
   });
 
   final CommunityController controller;
+  final AuthController authController;
   final ValueChanged<String> onOpenDirectoryBlock;
 
   Future<void> _copyOfficeField(
@@ -143,13 +149,127 @@ class CommunityScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: controller,
+      listenable: Listenable.merge(<Listenable>[controller, authController]),
       builder: (context, _) {
         final theme = Theme.of(context);
         final colors = theme.colorScheme;
         final counts = controller.blockCounts;
         final total =
             controller.totalResidents == 0 ? 1 : controller.totalResidents;
+        final user = authController.currentUser;
+        final perms = authController.permissions;
+        final pendingCoords = authController.pendingCoordinatorCount;
+
+        final accountCard = user == null
+            ? null
+            : _SurfacePanel(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            gradient: AppTheme.avatarGradient,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            Formatters.initials(user.fullName),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                user.fullName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              Text(
+                                user.email,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: colors.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 9,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: colors.primaryContainer,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            user.role.label,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: colors.onPrimaryContainer,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (user.requestedCoordinator &&
+                        user.role == UserRole.resident) ...[
+                      const SizedBox(height: 10),
+                      Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: AppTheme.pinnedAmber.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Text(
+                          'Owner / Coordinator upgrade request is pending Administrator approval.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: AppTheme.pinnedAmber,
+                          ),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    const Divider(height: 1),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            user.role.description,
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        OutlinedButton.icon(
+                          onPressed: authController.logout,
+                          icon: const Icon(Icons.logout_rounded, size: 17),
+                          label: const Text('Sign Out'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              );
 
         final officeCard = _SurfacePanel(
           child: Column(
@@ -341,49 +461,86 @@ class CommunityScreen extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           child: Column(
             children: [
-              ListTile(
-                leading: const Icon(Icons.download_rounded),
-                title: const Text(
-                  'Export Directory Backup (JSON)',
-                  style: TextStyle(fontWeight: FontWeight.w600),
-                ),
-                subtitle: const Text(
-                  'Copy all residents and contacts for backup',
-                ),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => _showExportDialog(context),
-              ),
-              const Divider(height: 1),
-              ListTile(
-                leading: const Icon(Icons.upload_rounded),
-                title: const Text(
-                  'Import Directory Backup (JSON)',
-                  style: TextStyle(fontWeight: FontWeight.w600),
-                ),
-                subtitle: const Text(
-                  'Merge or restore from a JSON backup',
-                ),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => _showImportDialog(context),
-              ),
-              const Divider(height: 1),
-              ListTile(
-                leading: const Icon(
-                  Icons.restart_alt_rounded,
-                  color: AppTheme.emergencyRed,
-                ),
-                title: const Text(
-                  'Reset Sample Data',
-                  style: TextStyle(
-                    color: AppTheme.emergencyRed,
-                    fontWeight: FontWeight.w600,
+              if (perms.canManageUsers) ...[
+                ListTile(
+                  leading: const Icon(Icons.admin_panel_settings_rounded),
+                  title: const Text(
+                    'Manage Users & Roles',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Text(
+                    pendingCoords > 0
+                        ? '$pendingCoords coordinator approval request(s) pending'
+                        : 'Assign Resident, Owner/Coordinator & Admin roles',
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => AppRoutes.openUserManagement(
+                    context,
+                    authController: authController,
                   ),
                 ),
-                subtitle: const Text(
-                  'Restore default Coimbatore-Senjerimalai records',
+                const Divider(height: 1),
+              ],
+              if (perms.canExportBackup) ...[
+                ListTile(
+                  leading: const Icon(Icons.download_rounded),
+                  title: const Text(
+                    'Export Directory Backup (JSON)',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: const Text(
+                    'Copy all residents and contacts for backup',
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => _showExportDialog(context),
                 ),
-                onTap: () => _confirmReset(context),
-              ),
+              ],
+              if (perms.canImportBackup) ...[
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.upload_rounded),
+                  title: const Text(
+                    'Import Directory Backup (JSON)',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: const Text(
+                    'Merge or restore from a JSON backup',
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => _showImportDialog(context),
+                ),
+              ],
+              if (perms.canResetSampleData) ...[
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(
+                    Icons.restart_alt_rounded,
+                    color: AppTheme.emergencyRed,
+                  ),
+                  title: const Text(
+                    'Reset Sample Data',
+                    style: TextStyle(
+                      color: AppTheme.emergencyRed,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  subtitle: const Text(
+                    'Restore default Coimbatore-Senjerimalai records',
+                  ),
+                  onTap: () => _confirmReset(context),
+                ),
+              ],
+              if (!perms.canExportBackup && !perms.canManageUsers)
+                const ListTile(
+                  leading: Icon(Icons.lock_outline_rounded),
+                  title: Text(
+                    'Directory Administration',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Text(
+                    'Backups, resets, and user roles are managed by Owners/Coordinators and Administrators.',
+                  ),
+                ),
             ],
           ),
         );
@@ -483,6 +640,10 @@ class CommunityScreen extends StatelessWidget {
                               Expanded(
                                 child: Column(
                                   children: [
+                                    if (accountCard != null) ...[
+                                      accountCard,
+                                      const SizedBox(height: 16),
+                                    ],
                                     officeCard,
                                     const SizedBox(height: 16),
                                     blocksCard,
@@ -504,6 +665,10 @@ class CommunityScreen extends StatelessWidget {
                             ],
                           )
                         else ...[
+                          if (accountCard != null) ...[
+                            accountCard,
+                            const SizedBox(height: 16),
+                          ],
                           officeCard,
                           const SizedBox(height: 16),
                           blocksCard,

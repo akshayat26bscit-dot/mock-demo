@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/app_constants.dart';
 import '../models/resident.dart';
+import '../providers/auth_controller.dart';
 import '../providers/community_controller.dart';
 import '../routes/app_routes.dart';
 import '../theme/app_theme.dart';
@@ -11,9 +12,14 @@ import '../widgets/filter_sheet.dart';
 import '../widgets/resident_card.dart';
 
 class DirectoryScreen extends StatefulWidget {
-  const DirectoryScreen({super.key, required this.controller});
+  const DirectoryScreen({
+    super.key,
+    required this.controller,
+    required this.authController,
+  });
 
   final CommunityController controller;
+  final AuthController authController;
 
   @override
   State<DirectoryScreen> createState() => _DirectoryScreenState();
@@ -108,15 +114,17 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
               const SizedBox(width: 6),
             ],
           ),
-          floatingActionButton: FloatingActionButton.extended(
-            heroTag: 'add_resident_fab',
-            onPressed: () => AppRoutes.openResidentForm(
-              context,
-              controller: widget.controller,
-            ),
-            icon: const Icon(Icons.person_add_rounded),
-            label: const Text('Add Resident'),
-          ),
+          floatingActionButton: widget.authController.permissions.canAddResident
+              ? FloatingActionButton.extended(
+                  heroTag: 'add_resident_fab',
+                  onPressed: () => AppRoutes.openResidentForm(
+                    context,
+                    controller: widget.controller,
+                  ),
+                  icon: const Icon(Icons.person_add_rounded),
+                  label: const Text('Add Resident'),
+                )
+              : null,
           body: SafeArea(
             child: Center(
               child: ConstrainedBox(
@@ -341,13 +349,19 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                                       : 'Add the first resident record to start organizing your Senjerimalai directory.',
                                   actionLabel: filter.hasAnyFilter
                                       ? 'Clear filters'
-                                      : 'Add Resident',
+                                      : widget.authController.permissions
+                                              .canAddResident
+                                          ? 'Add Resident'
+                                          : null,
                                   onAction: filter.hasAnyFilter
                                       ? _clearAllFilters
-                                      : () => AppRoutes.openResidentForm(
-                                            context,
-                                            controller: widget.controller,
-                                          ),
+                                      : widget.authController.permissions
+                                              .canAddResident
+                                          ? () => AppRoutes.openResidentForm(
+                                                context,
+                                                controller: widget.controller,
+                                              )
+                                          : null,
                                 )
                               : filter.groupByBlock
                                   ? _buildGroupedList(residents, useGrid, hPad)
@@ -502,6 +516,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
       onTap: () => AppRoutes.openResidentDetail(
         context,
         controller: widget.controller,
+        authController: widget.authController,
         residentId: resident.id,
       ),
       onToggleFavorite: () => widget.controller.toggleFavorite(resident.id),

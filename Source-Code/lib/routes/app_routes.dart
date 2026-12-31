@@ -1,20 +1,24 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/resident.dart';
+import '../providers/auth_controller.dart';
 import '../providers/community_controller.dart';
 import '../screens/resident_detail_screen.dart';
 import '../screens/resident_form_screen.dart';
+import '../screens/user_management_screen.dart';
 
 abstract final class AppRoutes {
   static Future<void> openResidentDetail(
     BuildContext context, {
     required CommunityController controller,
+    required AuthController authController,
     required String residentId,
   }) {
     return Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         builder: (_) => ResidentDetailScreen(
           controller: controller,
+          authController: authController,
           residentId: residentId,
         ),
       ),
@@ -32,6 +36,17 @@ abstract final class AppRoutes {
           controller: controller,
           existing: existing,
         ),
+      ),
+    );
+  }
+
+  static Future<void> openUserManagement(
+    BuildContext context, {
+    required AuthController authController,
+  }) {
+    return Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => UserManagementScreen(authController: authController),
       ),
     );
   }

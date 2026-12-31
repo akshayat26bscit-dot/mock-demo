@@ -21,6 +21,15 @@ abstract final class AppConstants {
   static const String storageContactsKey = 'connecta_contacts_v1';
   static const String storageThemeModeKey = 'connecta_theme_mode_v1';
   static const String storageSeededKey = 'connecta_seeded_v1';
+  static const String storageUsersKey = 'connecta_users_v1';
+  static const String storageAuthSeededKey = 'connecta_auth_seeded_v1';
+  static const String storageSessionUserIdKey = 'connecta_session_uid_v1';
+  static const String storageFailedAttemptsKey = 'connecta_failed_attempts_v1';
+  static const String storageLockoutUntilKey = 'connecta_lockout_until_v1';
+
+  static const int minPasswordLength = 8;
+  static const int maxFailedLoginAttempts = 5;
+  static const int lockoutMinutes = 1;
 
   static const List<String> blocks = [
     'Block A - Hill View',

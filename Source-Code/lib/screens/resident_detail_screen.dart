@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/app_constants.dart';
 import '../models/resident.dart';
+import '../providers/auth_controller.dart';
 import '../providers/community_controller.dart';
 import '../routes/app_routes.dart';
 import '../theme/app_theme.dart';
@@ -13,10 +14,12 @@ class ResidentDetailScreen extends StatelessWidget {
   const ResidentDetailScreen({
     super.key,
     required this.controller,
+    required this.authController,
     required this.residentId,
   });
 
   final CommunityController controller;
+  final AuthController authController;
   final String residentId;
 
   Future<void> _copyText(BuildContext context, String label, String value) async {
@@ -90,6 +93,12 @@ class ResidentDetailScreen extends StatelessWidget {
 
         final theme = Theme.of(context);
         final colors = theme.colorScheme;
+        final currentUser = authController.currentUser;
+        final perms = authController.permissions;
+        final canEdit =
+            currentUser != null && perms.canEditResident(currentUser, resident);
+        final canToggleStatus = perms.canVerifyOrToggleStatus;
+        final canDelete = perms.canDeleteResident;
 
         final contactCard = _DetailSection(
           icon: Icons.contact_phone_rounded,
@@ -223,11 +232,15 @@ class ResidentDetailScreen extends StatelessWidget {
                   'Verified directory record',
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
-                subtitle: const Text(
-                  'Mark once phone and door details are confirmed',
+                subtitle: Text(
+                  canToggleStatus
+                      ? 'Mark once phone and door details are confirmed'
+                      : 'Only owners/coordinators or admins can verify records',
                 ),
                 value: resident.isVerified,
-                onChanged: (_) => controller.toggleVerified(resident.id),
+                onChanged: canToggleStatus
+                    ? (_) => controller.toggleVerified(resident.id)
+                    : null,
               ),
               const Divider(height: 1),
               SwitchListTile(
@@ -235,11 +248,15 @@ class ResidentDetailScreen extends StatelessWidget {
                   'Active resident',
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
-                subtitle: const Text(
-                  'Turn off if household is temporarily away',
+                subtitle: Text(
+                  canToggleStatus
+                      ? 'Turn off if household is temporarily away'
+                      : 'Managed by owners/coordinators or admins',
                 ),
                 value: resident.isActive,
-                onChanged: (_) => controller.toggleActive(resident.id),
+                onChanged: canToggleStatus
+                    ? (_) => controller.toggleActive(resident.id)
+                    : null,
               ),
             ],
           ),
@@ -261,15 +278,16 @@ class ResidentDetailScreen extends StatelessWidget {
                   color: resident.isFavorite ? AppTheme.pinnedAmber : null,
                 ),
               ),
-              IconButton(
-                tooltip: 'Edit resident',
-                onPressed: () => AppRoutes.openResidentForm(
-                  context,
-                  controller: controller,
-                  existing: resident,
+              if (canEdit)
+                IconButton(
+                  tooltip: 'Edit resident',
+                  onPressed: () => AppRoutes.openResidentForm(
+                    context,
+                    controller: controller,
+                    existing: resident,
+                  ),
+                  icon: const Icon(Icons.edit_rounded),
                 ),
-                icon: const Icon(Icons.edit_rounded),
-              ),
               const SizedBox(width: 4),
             ],
           ),
@@ -414,23 +432,24 @@ class ResidentDetailScreen extends StatelessWidget {
                                       icon: const Icon(Icons.badge_rounded),
                                       label: const Text('Copy Card'),
                                     ),
-                                    OutlinedButton.icon(
-                                      onPressed: () =>
-                                          AppRoutes.openResidentForm(
-                                        context,
-                                        controller: controller,
-                                        existing: resident,
-                                      ),
-                                      style: OutlinedButton.styleFrom(
-                                        foregroundColor: Colors.white,
-                                        side: BorderSide(
-                                          color: Colors.white
-                                              .withValues(alpha: 0.45),
+                                    if (canEdit)
+                                      OutlinedButton.icon(
+                                        onPressed: () =>
+                                            AppRoutes.openResidentForm(
+                                          context,
+                                          controller: controller,
+                                          existing: resident,
                                         ),
+                                        style: OutlinedButton.styleFrom(
+                                          foregroundColor: Colors.white,
+                                          side: BorderSide(
+                                            color: Colors.white
+                                                .withValues(alpha: 0.45),
+                                          ),
+                                        ),
+                                        icon: const Icon(Icons.edit_rounded),
+                                        label: const Text('Edit'),
                                       ),
-                                      icon: const Icon(Icons.edit_rounded),
-                                      label: const Text('Edit'),
-                                    ),
                                   ],
                                 ),
                               ],
@@ -493,21 +512,24 @@ class ResidentDetailScreen extends StatelessWidget {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 16),
-                        Center(
-                          child: OutlinedButton.icon(
-                            onPressed: () => _confirmDelete(context, resident),
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: AppTheme.emergencyRed,
-                              side: BorderSide(
-                                color: AppTheme.emergencyRed
-                                    .withValues(alpha: 0.45),
+                        if (canDelete) ...[
+                          const SizedBox(height: 16),
+                          Center(
+                            child: OutlinedButton.icon(
+                              onPressed: () =>
+                                  _confirmDelete(context, resident),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: AppTheme.emergencyRed,
+                                side: BorderSide(
+                                  color: AppTheme.emergencyRed
+                                      .withValues(alpha: 0.45),
+                                ),
                               ),
+                              icon: const Icon(Icons.delete_outline_rounded),
+                              label: const Text('Delete Resident Record'),
                             ),
-                            icon: const Icon(Icons.delete_outline_rounded),
-                            label: const Text('Delete Resident Record'),
                           ),
-                        ),
+                        ],
                       ],
                     );
                   },
