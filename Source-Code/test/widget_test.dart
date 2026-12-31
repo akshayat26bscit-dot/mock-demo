@@ -122,6 +122,46 @@ void main() {
     expect(find.text('C-110'), findsOneWidget);
   });
 
+  testWidgets('shows Building 1 7 Sold / 3 Unsold and Admin Manage Owners screen', (tester) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    // Coordinator cannot see Manage Owners button.
+    await tester.pumpWidget(
+      ConnectaCommunityApp(
+        controller: seededController(),
+        authController: signedInAuth(UserRole.coordinator),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Flats'));
+    await tester.pumpAndSettle();
+    expect(find.text('7 Sold'), findsOneWidget);
+    expect(find.text('3 Unsold'), findsOneWidget);
+    expect(find.text('Manage Owners'), findsNothing);
+
+    // Admin can open Manage Owners and view Building 1 owner entries.
+    await tester.pumpWidget(
+      ConnectaCommunityApp(
+        key: const ValueKey<String>('admin-b1-app'),
+        controller: seededController(),
+        authController: signedInAuth(UserRole.admin),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Flats'));
+    await tester.pumpAndSettle();
+    expect(find.text('Manage Owners'), findsOneWidget);
+    await tester.tap(find.text('Manage Owners'));
+    await tester.pumpAndSettle();
+    expect(find.text('Building 1 Owners'), findsOneWidget);
+    expect(find.text('7 Sold'), findsOneWidget);
+    expect(find.text('3 Unsold'), findsOneWidget);
+    expect(find.text('A-101'), findsOneWidget);
+  });
+
   testWidgets('renders tablet navigation rail on medium screens', (tester) async {
     tester.view.physicalSize = const Size(900, 768);
     tester.view.devicePixelRatio = 1.0;

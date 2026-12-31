@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/app_constants.dart';
 import '../models/community_contact.dart';
 import '../models/directory_filter.dart';
+import '../models/flat_ownership.dart';
 import '../models/resident.dart';
 import '../services/directory_storage.dart';
 import '../services/seed_data.dart';
@@ -12,17 +13,27 @@ class CommunityController extends ChangeNotifier {
     DirectoryStorage? storage,
     List<Resident>? initialResidents,
     List<CommunityContact>? initialContacts,
+    List<FlatOwnershipRecord>? initialFlatOwnership,
     ThemeMode initialThemeMode = ThemeMode.system,
   })  : _storage = storage ?? DirectoryStorage(),
         _residents = List<Resident>.from(initialResidents ?? const <Resident>[]),
         _contacts =
             List<CommunityContact>.from(initialContacts ?? const <CommunityContact>[]),
+        _flatOwnership = List<FlatOwnershipRecord>.from(
+          initialFlatOwnership ??
+              ((initialResidents != null || initialContacts != null)
+                  ? SeedData.initialFlatOwnership()
+                  : const <FlatOwnershipRecord>[]),
+        ),
         _themeMode = initialThemeMode,
-        _isLoaded = initialResidents != null || initialContacts != null;
+        _isLoaded = initialResidents != null ||
+            initialContacts != null ||
+            initialFlatOwnership != null;
 
   final DirectoryStorage _storage;
   List<Resident> _residents;
   List<CommunityContact> _contacts;
+  List<FlatOwnershipRecord> _flatOwnership;
   DirectoryFilter _filter = const DirectoryFilter();
   ThemeMode _themeMode;
   bool _isLoaded;
@@ -37,6 +48,42 @@ class CommunityController extends ChangeNotifier {
   List<Resident> get residents => List<Resident>.unmodifiable(_residents);
   List<CommunityContact> get contacts =>
       List<CommunityContact>.unmodifiable(_contacts);
+  List<FlatOwnershipRecord> get flatOwnership =>
+      List<FlatOwnershipRecord>.unmodifiable(_flatOwnership);
+
+  FlatOwnershipRecord? ownershipForUnit(String unitCode) {
+    final target = unitCode.trim().toUpperCase();
+    for (final record in _flatOwnership) {
+      if (record.unitCode.toUpperCase() == target) return record;
+    }
+    return null;
+  }
+
+  List<FlatOwnershipRecord> ownershipForBuilding(String buildingCode) {
+    final target = buildingCode.trim().toUpperCase();
+    return _flatOwnership
+        .where((r) => r.buildingCode.toUpperCase() == target)
+        .toList()
+      ..sort((a, b) => a.flatNumber.compareTo(b.flatNumber));
+  }
+
+  int soldCountForBuilding(String buildingCode) {
+    return ownershipForBuilding(buildingCode).where((r) => r.isSold).length;
+  }
+
+  int unsoldCountForBuilding(String buildingCode) {
+    return ownershipForBuilding(buildingCode).where((r) => r.isUnsold).length;
+  }
+
+  int enteredOwnersCountForBuilding(String buildingCode) {
+    return ownershipForBuilding(buildingCode)
+        .where((r) => r.isSold && r.hasOwnerDetails)
+        .length;
+  }
+
+  bool isBuildingOwnershipConfigured(String buildingCode) {
+    return ownershipForBuilding(buildingCode).any((r) => r.isConfigured);
+  }
 
   int get totalResidents => _residents.length;
   int get totalHouseholds =>
@@ -168,6 +215,7 @@ class CommunityController extends ChangeNotifier {
     final loaded = await _storage.load();
     _residents = loaded.residents;
     _contacts = loaded.contacts;
+    _flatOwnership = loaded.flatOwnership;
     _themeMode = loaded.themeMode;
     _isLoaded = true;
     notifyListeners();
@@ -313,6 +361,36 @@ class CommunityController extends ChangeNotifier {
     return removed;
   }
 
+  Future<void> saveFlatOwnership(FlatOwnershipRecord record) async {
+    final normalized = record.copyWith(updatedAt: DateTime.now());
+    final index = _flatOwnership.indexWhere(
+      (item) => item.unitCode.toUpperCase() == normalized.unitCode.toUpperCase(),
+    );
+    if (index == -1) {
+      _flatOwnership.add(normalized);
+    } else {
+      _flatOwnership[index] = normalized;
+    }
+    notifyListeners();
+    await _storage.saveFlatOwnership(_flatOwnership);
+  }
+
+  Future<void> clearOwnerDetails(
+    String unitCode, {
+    FlatSaleStatus nextStatus = FlatSaleStatus.sold,
+  }) async {
+    final existing = ownershipForUnit(unitCode);
+    if (existing == null) return;
+    final cleared = FlatOwnershipRecord(
+      unitCode: existing.unitCode,
+      buildingCode: existing.buildingCode,
+      flatNumber: existing.flatNumber,
+      status: nextStatus,
+      updatedAt: DateTime.now(),
+    );
+    await saveFlatOwnership(cleared);
+  }
+
   Future<void> setThemeMode(ThemeMode mode) async {
     if (_themeMode == mode) return;
     _themeMode = mode;
@@ -324,6 +402,7 @@ class CommunityController extends ChangeNotifier {
     return _storage.exportBundleJson(
       residents: _residents,
       contacts: _contacts,
+      flatOwnership: _flatOwnership,
     );
   }
 
@@ -339,6 +418,9 @@ class CommunityController extends ChangeNotifier {
       }
       if (parsed.contacts.isNotEmpty) {
         _contacts = List<CommunityContact>.from(parsed.contacts);
+      }
+      if (parsed.flatOwnership.isNotEmpty) {
+        _flatOwnership = List<FlatOwnershipRecord>.from(parsed.flatOwnership);
       }
     } else {
       for (final incoming in parsed.residents) {
@@ -357,20 +439,33 @@ class CommunityController extends ChangeNotifier {
           _contacts[existingIdx] = incoming;
         }
       }
+      for (final incoming in parsed.flatOwnership) {
+        final existingIdx = _flatOwnership.indexWhere(
+          (o) => o.unitCode.toUpperCase() == incoming.unitCode.toUpperCase(),
+        );
+        if (existingIdx == -1) {
+          _flatOwnership.add(incoming);
+        } else {
+          _flatOwnership[existingIdx] = incoming;
+        }
+      }
     }
 
     notifyListeners();
     await _storage.saveResidents(_residents);
     await _storage.saveContacts(_contacts);
+    await _storage.saveFlatOwnership(_flatOwnership);
     return parsed;
   }
 
   Future<void> resetSampleData() async {
     _residents = SeedData.initialResidents();
     _contacts = SeedData.initialContacts();
+    _flatOwnership = SeedData.initialFlatOwnership();
     _filter = const DirectoryFilter();
     notifyListeners();
     await _storage.saveResidents(_residents);
     await _storage.saveContacts(_contacts);
+    await _storage.saveFlatOwnership(_flatOwnership);
   }
 }

@@ -2,12 +2,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/app_constants.dart';
 import '../models/apartment_structure.dart';
+import '../models/flat_ownership.dart';
 import '../providers/auth_controller.dart';
 import '../providers/community_controller.dart';
 import '../routes/app_routes.dart';
 import '../theme/app_theme.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/fixed_location_banner.dart';
+import '../widgets/flat_ownership_sheet.dart';
 
 enum _OccupancyFilter { all, occupied, vacant }
 
@@ -50,7 +52,37 @@ class _ApartmentsScreenState extends State<ApartmentsScreen> {
     }
   }
 
-  void _onTapUnit(ApartmentUnit unit) {
+  Future<void> _onTapUnit(
+    ApartmentUnit unit,
+    FlatOwnershipRecord? ownership,
+  ) async {
+    final isAdmin = widget.authController.permissions.canManageFlatOwnership;
+    if (isAdmin && ownership != null && ownership.isConfigured) {
+      final idx = ApartmentStructure.buildings
+          .indexWhere((b) => b.code == unit.building.code);
+      final buildingNum = idx == -1 ? 1 : idx + 1;
+      final updated = await FlatOwnershipSheet.show(
+        context,
+        record: ownership,
+        buildingLabel: 'Building $buildingNum · ${unit.building.displayName}',
+      );
+      if (updated == null || !mounted) return;
+      await widget.controller.saveFlatOwnership(updated);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            updated.isSold
+                ? (updated.hasOwnerDetails
+                    ? 'Saved owner for ${updated.unitCode}: ${updated.ownerName}'
+                    : 'Marked ${updated.unitCode} as Sold (owner details pending)')
+                : 'Marked ${updated.unitCode} as Unsold',
+          ),
+        ),
+      );
+      return;
+    }
+
     if (unit.resident != null) {
       AppRoutes.openResidentDetail(
         context,
@@ -146,16 +178,49 @@ class _ApartmentsScreenState extends State<ApartmentsScreen> {
                       if (filteredUnits.isEmpty) continue;
                       totalMatchingUnits += filteredUnits.length;
 
+                      final isConfigured = widget.controller
+                          .isBuildingOwnershipConfigured(building.code);
+                      final soldCount =
+                          widget.controller.soldCountForBuilding(building.code);
+                      final unsoldCount = widget.controller
+                          .unsoldCountForBuilding(building.code);
+                      final enteredCount = widget.controller
+                          .enteredOwnersCountForBuilding(building.code);
+                      final ownershipMap = <String, FlatOwnershipRecord>{
+                        for (final rec in widget.controller
+                            .ownershipForBuilding(building.code))
+                          rec.unitCode.toUpperCase(): rec,
+                      };
+
                       sections.add(
                         Padding(
                           padding: const EdgeInsets.only(bottom: 20),
                           child: _BuildingSection(
                             building: building,
                             units: filteredUnits,
+                            ownershipMap: ownershipMap,
+                            isOwnershipConfigured: isConfigured,
+                            soldCount: soldCount,
+                            unsoldCount: unsoldCount,
+                            enteredOwnersCount: enteredCount,
                             occupiedCount: buildingOccupied,
                             totalCount: buildingUnits.length,
                             crossAxisCount: crossAxisCount,
-                            onTapUnit: _onTapUnit,
+                            canManageOwnership: widget
+                                .authController
+                                .permissions
+                                .canManageFlatOwnership,
+                            onManageOwners: () =>
+                                AppRoutes.openBuildingOwnership(
+                              context,
+                              controller: widget.controller,
+                              authController: widget.authController,
+                              buildingCode: building.code,
+                            ),
+                            onTapUnit: (unit) => _onTapUnit(
+                              unit,
+                              ownershipMap[unit.unitCode.toUpperCase()],
+                            ),
                           ),
                         ),
                       );
@@ -361,17 +426,31 @@ class _BuildingSection extends StatelessWidget {
   const _BuildingSection({
     required this.building,
     required this.units,
+    required this.ownershipMap,
+    required this.isOwnershipConfigured,
+    required this.soldCount,
+    required this.unsoldCount,
+    required this.enteredOwnersCount,
     required this.occupiedCount,
     required this.totalCount,
     required this.crossAxisCount,
+    required this.canManageOwnership,
+    required this.onManageOwners,
     required this.onTapUnit,
   });
 
   final ApartmentBuilding building;
   final List<ApartmentUnit> units;
+  final Map<String, FlatOwnershipRecord> ownershipMap;
+  final bool isOwnershipConfigured;
+  final int soldCount;
+  final int unsoldCount;
+  final int enteredOwnersCount;
   final int occupiedCount;
   final int totalCount;
   final int crossAxisCount;
+  final bool canManageOwnership;
+  final VoidCallback onManageOwners;
   final ValueChanged<ApartmentUnit> onTapUnit;
 
   @override
@@ -449,6 +528,39 @@ class _BuildingSection extends StatelessWidget {
               ),
             ],
           ),
+          if (isOwnershipConfigured) ...[
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                _StatusBadge(
+                  label: '$soldCount Sold',
+                  color: AppTheme.verifiedGreen,
+                ),
+                _StatusBadge(
+                  label: '$unsoldCount Unsold',
+                  color: AppTheme.pinnedAmber,
+                ),
+                _StatusBadge(
+                  label: '$enteredOwnersCount / $soldCount Owners Entered',
+                  color: colors.primary,
+                ),
+                if (canManageOwnership)
+                  FilledButton.tonalIcon(
+                    onPressed: onManageOwners,
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 32),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    icon: const Icon(Icons.edit_note_rounded, size: 17),
+                    label: const Text('Manage Owners'),
+                  ),
+              ],
+            ),
+          ],
           const SizedBox(height: 14),
           const Divider(height: 1),
           const SizedBox(height: 14),
@@ -462,10 +574,14 @@ class _BuildingSection extends StatelessWidget {
               mainAxisExtent: 132,
             ),
             itemCount: units.length,
-            itemBuilder: (context, index) => _FlatTile(
-              unit: units[index],
-              onTap: () => onTapUnit(units[index]),
-            ),
+            itemBuilder: (context, index) {
+              final unit = units[index];
+              return _FlatTile(
+                unit: unit,
+                ownership: ownershipMap[unit.unitCode.toUpperCase()],
+                onTap: () => onTapUnit(unit),
+              );
+            },
           ),
         ],
       ),
@@ -473,25 +589,78 @@ class _BuildingSection extends StatelessWidget {
   }
 }
 
+class _StatusBadge extends StatelessWidget {
+  const _StatusBadge({required this.label, required this.color});
+
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.13),
+        borderRadius: BorderRadius.circular(9),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w800,
+          color: color,
+        ),
+      ),
+    );
+  }
+}
+
 class _FlatTile extends StatelessWidget {
-  const _FlatTile({required this.unit, required this.onTap});
+  const _FlatTile({
+    required this.unit,
+    required this.onTap,
+    this.ownership,
+  });
 
   final ApartmentUnit unit;
+  final FlatOwnershipRecord? ownership;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final hasSaleStatus = ownership != null && ownership!.isConfigured;
+    final isSold = hasSaleStatus ? ownership!.isSold : unit.isOccupied;
     final occupied = unit.isOccupied;
-    final statusColor =
-        occupied ? AppTheme.verifiedGreen : colors.primary;
-    final bgColor = occupied
-        ? AppTheme.verifiedGreen.withValues(alpha: 0.08)
-        : colors.primaryContainer.withValues(alpha: 0.3);
-    final borderColor = occupied
-        ? AppTheme.verifiedGreen.withValues(alpha: 0.35)
-        : AppTheme.cardBorderColor(context);
+
+    final statusColor = hasSaleStatus
+        ? (isSold ? AppTheme.verifiedGreen : AppTheme.pinnedAmber)
+        : (occupied ? AppTheme.verifiedGreen : colors.primary);
+    final bgColor = statusColor.withValues(alpha: 0.08);
+    final borderColor = hasSaleStatus
+        ? statusColor.withValues(alpha: 0.35)
+        : (occupied
+            ? AppTheme.verifiedGreen.withValues(alpha: 0.35)
+            : AppTheme.cardBorderColor(context));
+
+    final subtitleText = hasSaleStatus
+        ? (isSold
+            ? (ownership!.hasOwnerDetails
+                ? ownership!.ownerName
+                : 'Owner pending')
+            : 'Unsold flat')
+        : (occupied ? unit.resident!.fullName : 'Available flat');
+    final badgeLabel = hasSaleStatus
+        ? (isSold ? 'Sold' : 'Unsold')
+        : (occupied ? 'Occupied' : 'Vacant');
+    final badgeIcon = hasSaleStatus
+        ? (isSold ? Icons.verified_rounded : Icons.sell_outlined)
+        : (occupied
+            ? (unit.resident!.isVerified
+                ? Icons.verified_rounded
+                : Icons.person_rounded)
+            : Icons.meeting_room_outlined);
 
     return Material(
       color: bgColor,
@@ -554,14 +723,20 @@ class _FlatTile extends StatelessWidget {
                   ),
                   const SizedBox(height: 1),
                   Text(
-                    occupied ? unit.resident!.fullName : 'Available flat',
+                    subtitleText,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: occupied
+                      color: (hasSaleStatus
+                              ? ownership!.hasOwnerDetails
+                              : occupied)
                           ? colors.onSurface
                           : colors.onSurfaceVariant,
-                      fontWeight: occupied ? FontWeight.w600 : FontWeight.w400,
+                      fontWeight: (hasSaleStatus
+                              ? ownership!.hasOwnerDetails
+                              : occupied)
+                          ? FontWeight.w600
+                          : FontWeight.w400,
                     ),
                   ),
                 ],
@@ -575,18 +750,10 @@ class _FlatTile extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      occupied
-                          ? (unit.resident!.isVerified
-                              ? Icons.verified_rounded
-                              : Icons.person_rounded)
-                          : Icons.meeting_room_outlined,
-                      size: 12,
-                      color: statusColor,
-                    ),
+                    Icon(badgeIcon, size: 12, color: statusColor),
                     const SizedBox(width: 4),
                     Text(
-                      occupied ? 'Occupied' : 'Vacant',
+                      badgeLabel,
                       style: TextStyle(
                         fontSize: 10.5,
                         fontWeight: FontWeight.w800,

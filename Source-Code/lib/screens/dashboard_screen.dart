@@ -249,7 +249,14 @@ class DashboardScreen extends StatelessWidget {
                               ),
                               child: _BlockTile(
                                 block: building.displayName,
-                                count: blockCounts[building.displayName] ?? 0,
+                                badgeText: controller
+                                        .isBuildingOwnershipConfigured(
+                                      building.code,
+                                    )
+                                    ? '${controller.soldCountForBuilding(building.code)} sold · '
+                                        '${controller.unsoldCountForBuilding(building.code)} unsold'
+                                    : '${blockCounts[building.displayName] ?? 0} / '
+                                        '${ApartmentStructure.flatsPerBuilding} occupied',
                                 onTap: () => onOpenApartments(building.code),
                               ),
                             ),
@@ -270,7 +277,14 @@ class DashboardScreen extends StatelessWidget {
                             width: 184,
                             child: _BlockTile(
                               block: building.displayName,
-                              count: blockCounts[building.displayName] ?? 0,
+                              badgeText: controller
+                                      .isBuildingOwnershipConfigured(
+                                    building.code,
+                                  )
+                                  ? '${controller.soldCountForBuilding(building.code)} sold · '
+                                      '${controller.unsoldCountForBuilding(building.code)} unsold'
+                                  : '${blockCounts[building.displayName] ?? 0} / '
+                                      '${ApartmentStructure.flatsPerBuilding} occupied',
                               onTap: () => onOpenApartments(building.code),
                             ),
                           );
@@ -534,12 +548,12 @@ class _HeroBanner extends StatelessWidget {
 class _BlockTile extends StatelessWidget {
   const _BlockTile({
     required this.block,
-    required this.count,
+    required this.badgeText,
     required this.onTap,
   });
 
   final String block;
-  final int count;
+  final String badgeText;
   final VoidCallback onTap;
 
   @override
@@ -617,7 +631,9 @@ class _BlockTile extends StatelessWidget {
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
-                        '$count / ${ApartmentStructure.flatsPerBuilding} occupied',
+                        badgeText,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: colors.onPrimaryContainer,
                           fontWeight: FontWeight.w800,

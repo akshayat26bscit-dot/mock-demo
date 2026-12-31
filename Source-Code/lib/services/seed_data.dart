@@ -1,5 +1,7 @@
 import '../core/app_constants.dart';
+import '../models/apartment_structure.dart';
 import '../models/community_contact.dart';
+import '../models/flat_ownership.dart';
 import '../models/resident.dart';
 
 /// Sample synthetic community data for Coimbatore-Senjerimalai.
@@ -354,5 +356,35 @@ abstract final class SeedData {
         locationNote: 'Opposite Main Gate',
       ),
     ];
+  }
+
+  /// Configures Building 1 (Building A - Hill View) with 7 Sold flats
+  /// (A-101 to A-107, ready for the administrator to enter actual owner details)
+  /// and 3 Unsold flats (A-108 to A-110). Buildings B & C remain pending setup.
+  static List<FlatOwnershipRecord> initialFlatOwnership() {
+    final now = DateTime.now();
+    final records = <FlatOwnershipRecord>[];
+
+    for (final building in ApartmentStructure.buildings) {
+      for (var i = 0; i < building.flatNumbers.length; i++) {
+        final flat = building.flatNumbers[i];
+        final unitCode = building.fullUnitCode(flat);
+        final status = building.code == 'A'
+            ? (i < 7 ? FlatSaleStatus.sold : FlatSaleStatus.unsold)
+            : FlatSaleStatus.notConfigured;
+
+        records.add(
+          FlatOwnershipRecord(
+            unitCode: unitCode,
+            buildingCode: building.code,
+            flatNumber: flat,
+            status: status,
+            updatedAt: now,
+          ),
+        );
+      }
+    }
+
+    return records;
   }
 }

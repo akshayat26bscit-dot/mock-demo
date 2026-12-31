@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/app_constants.dart';
 import '../models/community_contact.dart';
+import '../models/flat_ownership.dart';
 import '../models/resident.dart';
 import 'seed_data.dart';
 
@@ -12,11 +13,13 @@ class LoadedDirectoryData {
   const LoadedDirectoryData({
     required this.residents,
     required this.contacts,
+    required this.flatOwnership,
     required this.themeMode,
   });
 
   final List<Resident> residents;
   final List<CommunityContact> contacts;
+  final List<FlatOwnershipRecord> flatOwnership;
   final ThemeMode themeMode;
 }
 
@@ -25,11 +28,13 @@ class ImportResult {
     required this.residents,
     required this.contacts,
     required this.skippedCount,
+    this.flatOwnership = const <FlatOwnershipRecord>[],
     this.normalizedLocationCount = 0,
   });
 
   final List<Resident> residents;
   final List<CommunityContact> contacts;
+  final List<FlatOwnershipRecord> flatOwnership;
   final int skippedCount;
   final int normalizedLocationCount;
 }
@@ -60,11 +65,37 @@ class DirectoryStorage {
     final rawTheme = prefs.getString(AppConstants.storageThemeModeKey);
     final themeMode = _parseThemeMode(rawTheme);
 
+    final isOwnershipSeeded =
+        prefs.getBool(AppConstants.storageOwnershipSeededKey) ?? false;
+    List<FlatOwnershipRecord> flatOwnership;
+    if (!isOwnershipSeeded) {
+      flatOwnership = SeedData.initialFlatOwnership();
+      await saveFlatOwnership(flatOwnership);
+    } else {
+      flatOwnership = _decodeFlatOwnership(
+        prefs.getString(AppConstants.storageFlatOwnershipKey),
+      );
+      if (flatOwnership.isEmpty) {
+        flatOwnership = SeedData.initialFlatOwnership();
+        await saveFlatOwnership(flatOwnership);
+      }
+    }
+
     return LoadedDirectoryData(
       residents: residents,
       contacts: contacts,
+      flatOwnership: flatOwnership,
       themeMode: themeMode,
     );
+  }
+
+  Future<void> saveFlatOwnership(List<FlatOwnershipRecord> records) async {
+    final prefs = await SharedPreferences.getInstance();
+    final encoded = jsonEncode(
+      records.map((item) => item.toJson()).toList(growable: false),
+    );
+    await prefs.setString(AppConstants.storageFlatOwnershipKey, encoded);
+    await prefs.setBool(AppConstants.storageOwnershipSeededKey, true);
   }
 
   Future<void> saveResidents(List<Resident> residents) async {
@@ -93,6 +124,7 @@ class DirectoryStorage {
   String exportBundleJson({
     required List<Resident> residents,
     required List<CommunityContact> contacts,
+    List<FlatOwnershipRecord> flatOwnership = const <FlatOwnershipRecord>[],
   }) {
     final payload = <String, dynamic>{
       'app': AppConstants.appName,
@@ -104,6 +136,8 @@ class DirectoryStorage {
       'exportedAt': DateTime.now().toIso8601String(),
       'residents': residents.map((r) => r.toJson()).toList(growable: false),
       'contacts': contacts.map((c) => c.toJson()).toList(growable: false),
+      'flatOwnership':
+          flatOwnership.map((o) => o.toJson()).toList(growable: false),
     };
     return const JsonEncoder.withIndent('  ').convert(payload);
   }
@@ -117,6 +151,7 @@ class DirectoryStorage {
     final decoded = jsonDecode(trimmed);
     List<dynamic> rawResidents = const <dynamic>[];
     List<dynamic> rawContacts = const <dynamic>[];
+    List<dynamic> rawOwnership = const <dynamic>[];
 
     if (decoded is List) {
       rawResidents = decoded;
@@ -128,9 +163,14 @@ class DirectoryStorage {
       if (map['contacts'] is List) {
         rawContacts = map['contacts'] as List<dynamic>;
       }
-      if (map['residents'] is! List && map['contacts'] is! List) {
+      if (map['flatOwnership'] is List) {
+        rawOwnership = map['flatOwnership'] as List<dynamic>;
+      }
+      if (map['residents'] is! List &&
+          map['contacts'] is! List &&
+          map['flatOwnership'] is! List) {
         throw const FormatException(
-          'JSON must contain a "residents" or "contacts" list.',
+          'JSON must contain a "residents", "contacts", or "flatOwnership" list.',
         );
       }
     } else {
@@ -141,6 +181,7 @@ class DirectoryStorage {
 
     final residents = <Resident>[];
     final contacts = <CommunityContact>[];
+    final ownership = <FlatOwnershipRecord>[];
     var skipped = 0;
     var normalizedLocationCount = 0;
 
@@ -174,15 +215,31 @@ class DirectoryStorage {
       }
     }
 
-    if (residents.isEmpty && contacts.isEmpty) {
+    for (final entry in rawOwnership) {
+      if (entry is Map) {
+        final incomingLoc = (entry['communityLocation'] ?? '').toString().trim();
+        if (incomingLoc.isNotEmpty && incomingLoc != AppConstants.location) {
+          normalizedLocationCount++;
+        }
+      }
+      final parsed = FlatOwnershipRecord.fromJson(entry);
+      if (parsed != null) {
+        ownership.add(parsed);
+      } else {
+        skipped++;
+      }
+    }
+
+    if (residents.isEmpty && contacts.isEmpty && ownership.isEmpty) {
       throw const FormatException(
-        'No valid resident or contact records were found in the JSON.',
+        'No valid resident, contact, or flat ownership records were found in the JSON.',
       );
     }
 
     return ImportResult(
       residents: residents,
       contacts: contacts,
+      flatOwnership: ownership,
       skippedCount: skipped,
       normalizedLocationCount: normalizedLocationCount,
     );
@@ -217,6 +274,22 @@ class DirectoryStorage {
       return items;
     } catch (_) {
       return <CommunityContact>[];
+    }
+  }
+
+  List<FlatOwnershipRecord> _decodeFlatOwnership(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return <FlatOwnershipRecord>[];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return <FlatOwnershipRecord>[];
+      final items = <FlatOwnershipRecord>[];
+      for (final entry in decoded) {
+        final record = FlatOwnershipRecord.fromJson(entry);
+        if (record != null) items.add(record);
+      }
+      return items;
+    } catch (_) {
+      return <FlatOwnershipRecord>[];
     }
   }
 

@@ -1,9 +1,19 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rainwater_calculator/core/app_constants.dart';
 import 'package:rainwater_calculator/models/apartment_structure.dart';
+import 'package:rainwater_calculator/models/flat_ownership.dart';
+import 'package:rainwater_calculator/models/user_account.dart';
+import 'package:rainwater_calculator/providers/community_controller.dart';
 import 'package:rainwater_calculator/services/seed_data.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+  });
+
   test('defines exactly 3 apartment buildings with 10 flats each (30 total)', () {
     expect(ApartmentStructure.totalBuildings, 3);
     expect(ApartmentStructure.flatsPerBuilding, 10);
@@ -53,5 +63,67 @@ void main() {
     expect(ApartmentStructure.floorForFlat('105'), 1);
     expect(ApartmentStructure.floorForFlat('106'), 2);
     expect(ApartmentStructure.floorForFlat('110'), 2);
+  });
+
+  test('configures Building 1 with 7 sold and 3 unsold flats and persists owner updates', () async {
+    final controller = CommunityController();
+    await controller.initialize();
+
+    expect(controller.isBuildingOwnershipConfigured('A'), isTrue);
+    expect(controller.isBuildingOwnershipConfigured('B'), isFalse);
+    expect(controller.isBuildingOwnershipConfigured('C'), isFalse);
+    expect(controller.soldCountForBuilding('A'), 7);
+    expect(controller.unsoldCountForBuilding('A'), 3);
+    expect(controller.enteredOwnersCountForBuilding('A'), 0);
+
+    final a101 = controller.ownershipForUnit('A-101');
+    expect(a101, isNotNull);
+    expect(a101!.isSold, isTrue);
+    expect(a101.communityLocation, AppConstants.location);
+
+    await controller.saveFlatOwnership(
+      a101.copyWith(
+        ownerName: 'R. Muthukumar',
+        ownerPhone: '90000 11223',
+        deedReference: 'DEED-A101-2026',
+      ),
+    );
+    expect(controller.enteredOwnersCountForBuilding('A'), 1);
+
+    final a108 = controller.ownershipForUnit('A-108')!;
+    expect(a108.isUnsold, isTrue);
+    await controller.saveFlatOwnership(
+      a108.copyWith(
+        status: FlatSaleStatus.sold,
+        ownerName: 'S. Revathi',
+      ),
+    );
+
+    final reloaded = CommunityController();
+    await reloaded.initialize();
+    expect(reloaded.soldCountForBuilding('A'), 8);
+    expect(reloaded.unsoldCountForBuilding('A'), 2);
+    expect(reloaded.ownershipForUnit('A-101')?.ownerName, 'R. Muthukumar');
+    expect(reloaded.ownershipForUnit('A-108')?.ownerName, 'S. Revathi');
+
+    // Only Admin can manage flat ownership records.
+    expect(const RolePermissions(UserRole.admin).canManageFlatOwnership, isTrue);
+    expect(
+      const RolePermissions(UserRole.coordinator).canManageFlatOwnership,
+      isFalse,
+    );
+    expect(
+      const RolePermissions(UserRole.resident).canManageFlatOwnership,
+      isFalse,
+    );
+
+    // JSON backup preserves ownership and keeps location locked.
+    final exported = reloaded.exportBackupJson();
+    final imported = await reloaded.importBackupJson(
+      exported,
+      replaceExisting: true,
+    );
+    expect(imported.flatOwnership.length, 30);
+    expect(reloaded.ownershipForUnit('A-101')?.ownerName, 'R. Muthukumar');
   });
 }
