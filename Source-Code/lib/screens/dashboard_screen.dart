@@ -9,6 +9,7 @@ import '../providers/community_controller.dart';
 import '../routes/app_routes.dart';
 import '../theme/app_theme.dart';
 import '../widgets/brand_logo.dart';
+import '../widgets/complaint_notifications_sheet.dart';
 import '../widgets/resident_card.dart';
 import '../widgets/stat_card.dart';
 
@@ -116,6 +117,37 @@ class DashboardScreen extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 8),
+                      if (authController
+                          .permissions.canReceiveComplaintNotifications) ...[
+                        IconButton(
+                          tooltip: 'Coordinator complaint alerts',
+                          onPressed: () async {
+                            final selected =
+                                await ComplaintNotificationsSheet.show(
+                              context,
+                              controller: controller,
+                            );
+                            if (selected != null && context.mounted) {
+                              AppRoutes.openIssuePortal(
+                                context,
+                                controller: controller,
+                                authController: authController,
+                              );
+                            }
+                          },
+                          icon: Badge(
+                            isLabelVisible:
+                                controller.unreadComplaintNotificationsCount >
+                                    0,
+                            backgroundColor: AppTheme.emergencyRed,
+                            label: Text(
+                              '${controller.unreadComplaintNotificationsCount}',
+                            ),
+                            child: const Icon(Icons.notifications_outlined),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                      ],
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 11,
@@ -376,7 +408,8 @@ class DashboardScreen extends StatelessWidget {
                       subtitle: Text(
                         '${controller.openIssuesCount} Open · '
                         '${controller.inProgressIssuesCount} In Progress · '
-                        '${controller.resolvedIssuesCount} Resolved',
+                        '${controller.resolvedIssuesCount} Resolved'
+                        '${controller.unassignedIssuesCount > 0 ? ' · ${controller.unassignedIssuesCount} Unassigned' : ''}',
                       ),
                       trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () => AppRoutes.openIssuePortal(

@@ -194,14 +194,22 @@ class CommunityIssue {
     required this.reporterName,
     required this.createdAt,
     required this.updatedAt,
+    this.complaintId = '',
     this.status = IssueStatus.open,
     this.locationNote = '',
     this.reporterUnit = '',
     this.photos = const <IssuePhotoAttachment>[],
     this.adminNote = '',
+    this.assignedProviderId = '',
+    this.assignedProviderName = '',
+    this.assignedProviderCategory = '',
+    this.assignedAt,
+    this.reviewedBy = '',
+    this.reviewedAt,
   }) : communityLocation = AppConstants.location;
 
   final String id;
+  final String complaintId;
   final String title;
   final IssueCategory category;
   final String description;
@@ -213,16 +221,32 @@ class CommunityIssue {
   final String reporterUnit;
   final List<IssuePhotoAttachment> photos;
   final String adminNote;
+  final String assignedProviderId;
+  final String assignedProviderName;
+  final String assignedProviderCategory;
+  final DateTime? assignedAt;
+  final String reviewedBy;
+  final DateTime? reviewedAt;
   final DateTime createdAt;
   final DateTime updatedAt;
   final String communityLocation;
 
   bool get hasPhotos => photos.isNotEmpty;
+  bool get hasComplaintId => complaintId.trim().isNotEmpty;
+  bool get isAssigned =>
+      assignedProviderId.trim().isNotEmpty &&
+      assignedProviderName.trim().isNotEmpty;
+  bool get isReviewed => reviewedBy.trim().isNotEmpty;
+
+  String get displayComplaintId =>
+      hasComplaintId ? complaintId.trim() : id;
 
   bool matchesQuery(String rawQuery) {
     final query = rawQuery.trim().toLowerCase();
     if (query.isEmpty) return true;
     final haystack = <String>[
+      complaintId,
+      id,
       title,
       category.label,
       description,
@@ -232,6 +256,9 @@ class CommunityIssue {
       reporterName,
       reporterUnit,
       adminNote,
+      assignedProviderName,
+      assignedProviderCategory,
+      reviewedBy,
       ...photos.map((p) => '${p.fileName} ${p.caption}'),
     ].join(' ').toLowerCase();
     return haystack.contains(query);
@@ -239,6 +266,7 @@ class CommunityIssue {
 
   CommunityIssue copyWith({
     String? id,
+    String? complaintId,
     String? title,
     IssueCategory? category,
     String? description,
@@ -250,11 +278,19 @@ class CommunityIssue {
     String? reporterUnit,
     List<IssuePhotoAttachment>? photos,
     String? adminNote,
+    String? assignedProviderId,
+    String? assignedProviderName,
+    String? assignedProviderCategory,
+    DateTime? assignedAt,
+    bool clearAssignment = false,
+    String? reviewedBy,
+    DateTime? reviewedAt,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
     return CommunityIssue(
       id: id ?? this.id,
+      complaintId: complaintId ?? this.complaintId,
       title: title ?? this.title,
       category: category ?? this.category,
       description: description ?? this.description,
@@ -266,6 +302,18 @@ class CommunityIssue {
       reporterUnit: reporterUnit ?? this.reporterUnit,
       photos: photos ?? this.photos,
       adminNote: adminNote ?? this.adminNote,
+      assignedProviderId: clearAssignment
+          ? ''
+          : (assignedProviderId ?? this.assignedProviderId),
+      assignedProviderName: clearAssignment
+          ? ''
+          : (assignedProviderName ?? this.assignedProviderName),
+      assignedProviderCategory: clearAssignment
+          ? ''
+          : (assignedProviderCategory ?? this.assignedProviderCategory),
+      assignedAt: clearAssignment ? null : (assignedAt ?? this.assignedAt),
+      reviewedBy: reviewedBy ?? this.reviewedBy,
+      reviewedAt: reviewedAt ?? this.reviewedAt,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -274,6 +322,7 @@ class CommunityIssue {
   Map<String, dynamic> toJson() {
     return <String, dynamic>{
       'id': id,
+      'complaintId': complaintId,
       'title': title,
       'category': category.key,
       'description': description,
@@ -285,6 +334,12 @@ class CommunityIssue {
       'reporterUnit': reporterUnit,
       'photos': photos.map((p) => p.toJson()).toList(growable: false),
       'adminNote': adminNote,
+      'assignedProviderId': assignedProviderId,
+      'assignedProviderName': assignedProviderName,
+      'assignedProviderCategory': assignedProviderCategory,
+      'assignedAt': assignedAt?.toIso8601String(),
+      'reviewedBy': reviewedBy,
+      'reviewedAt': reviewedAt?.toIso8601String(),
       'createdAt': createdAt.toIso8601String(),
       'updatedAt': updatedAt.toIso8601String(),
       'communityLocation': AppConstants.location,
@@ -312,10 +367,15 @@ class CommunityIssue {
       }
     }
 
+    final rawComplaintId = (map['complaintId'] ?? '').toString().trim();
+    final resolvedId =
+        rawId.isNotEmpty ? rawId : 'iss-${now.microsecondsSinceEpoch}';
+    final assignedAtRaw = map['assignedAt']?.toString();
+    final reviewedAtRaw = map['reviewedAt']?.toString();
+
     return CommunityIssue(
-      id: rawId.isNotEmpty
-          ? rawId
-          : 'iss-${now.microsecondsSinceEpoch}',
+      id: resolvedId,
+      complaintId: rawComplaintId,
       title: title,
       category: IssueCategory.fromKey(map['category']?.toString()),
       description: description,
@@ -329,6 +389,16 @@ class CommunityIssue {
       reporterUnit: (map['reporterUnit'] ?? '').toString().trim(),
       photos: parsedPhotos,
       adminNote: (map['adminNote'] ?? '').toString().trim(),
+      assignedProviderId: (map['assignedProviderId'] ?? '').toString().trim(),
+      assignedProviderName:
+          (map['assignedProviderName'] ?? '').toString().trim(),
+      assignedProviderCategory:
+          (map['assignedProviderCategory'] ?? '').toString().trim(),
+      assignedAt:
+          assignedAtRaw == null ? null : DateTime.tryParse(assignedAtRaw),
+      reviewedBy: (map['reviewedBy'] ?? '').toString().trim(),
+      reviewedAt:
+          reviewedAtRaw == null ? null : DateTime.tryParse(reviewedAtRaw),
       createdAt: createdAt,
       updatedAt: updatedAt,
     );

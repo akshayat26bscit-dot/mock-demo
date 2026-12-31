@@ -100,6 +100,11 @@ class IssueCard extends StatelessWidget {
                   runSpacing: 6,
                   children: [
                     _IssuePill(
+                      icon: Icons.confirmation_number_rounded,
+                      label: issue.displayComplaintId,
+                      color: colors.primary,
+                    ),
+                    _IssuePill(
                       icon: issue.category.icon,
                       label: issue.category.label,
                       color: catColor,
@@ -194,6 +199,65 @@ class IssueCard extends StatelessWidget {
                         .toList(),
                   ),
                 ],
+                if (issue.isAssigned || issue.isReviewed) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: issue.isAssigned
+                          ? AppTheme.verifiedGreen.withValues(alpha: 0.09)
+                          : colors.primaryContainer.withValues(alpha: 0.4),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: issue.isAssigned
+                            ? AppTheme.verifiedGreen.withValues(alpha: 0.28)
+                            : colors.primary.withValues(alpha: 0.22),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (issue.isAssigned)
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.engineering_rounded,
+                                size: 15,
+                                color: AppTheme.verifiedGreen,
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  'Assigned to ${issue.assignedProviderName}'
+                                  '${issue.assignedProviderCategory.isNotEmpty ? ' · ${issue.assignedProviderCategory}' : ''}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: colors.onSurface,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        if (issue.isReviewed)
+                          Padding(
+                            padding: EdgeInsets.only(
+                              top: issue.isAssigned ? 3 : 0,
+                            ),
+                            child: Text(
+                              'Reviewed by ${issue.reviewedBy}',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: colors.onSurfaceVariant,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
                 if (issue.adminNote.isNotEmpty) ...[
                   const SizedBox(height: 10),
                   Container(
@@ -217,7 +281,7 @@ class IssueCard extends StatelessWidget {
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            'Admin note: ${issue.adminNote}',
+                            'Review note: ${issue.adminNote}',
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: colors.onSurface,
                               fontWeight: FontWeight.w600,
@@ -240,8 +304,11 @@ class IssueCard extends StatelessWidget {
                         minimumSize: const Size(0, 34),
                         visualDensity: VisualDensity.compact,
                       ),
-                      icon: const Icon(Icons.edit_note_rounded, size: 17),
-                      label: const Text('Update Status'),
+                      icon: const Icon(
+                        Icons.assignment_turned_in_rounded,
+                        size: 17,
+                      ),
+                      label: const Text('Review & Assign'),
                     ),
                   ),
                 ],

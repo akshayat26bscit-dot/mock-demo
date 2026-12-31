@@ -5,6 +5,8 @@ import '../models/community_issue.dart';
 import '../providers/auth_controller.dart';
 import '../providers/community_controller.dart';
 import '../theme/app_theme.dart';
+import '../widgets/complaint_notifications_sheet.dart';
+import '../widgets/complaint_review_sheet.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/fixed_location_banner.dart';
 import '../widgets/issue_card.dart';
@@ -46,32 +48,54 @@ class _IssuePortalScreenState extends State<IssuePortalScreen> {
       initialCategory: initialCategory,
     );
     if (created == null || !mounted) return;
-    await widget.controller.reportIssue(created);
+    final saved = await widget.controller.reportIssue(created);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'Issue submitted (${created.category.label} · ${created.priority.label})',
+          'Submitted ${saved.displayComplaintId} — Owner/Coordinator notified',
         ),
       ),
     );
   }
 
-  Future<void> _updateStatus(CommunityIssue issue) async {
-    final result = await showDialog<_IssueStatusUpdate>(
-      context: context,
-      builder: (_) => _IssueStatusDialog(issue: issue),
+  Future<void> _openNotifications() async {
+    final selectedIssueId = await ComplaintNotificationsSheet.show(
+      context,
+      controller: widget.controller,
+    );
+    if (selectedIssueId == null || !mounted) return;
+    final issue = widget.controller.issueById(selectedIssueId);
+    if (issue == null) return;
+    await _reviewAndAssign(issue);
+  }
+
+  Future<void> _reviewAndAssign(CommunityIssue issue) async {
+    final reviewer = widget.authController.currentUser;
+    if (reviewer == null) return;
+    final result = await ComplaintReviewSheet.show(
+      context,
+      issue: issue,
+      providers: widget.controller.suggestedProvidersForIssue(issue.category),
     );
     if (result == null || !mounted) return;
-    await widget.controller.updateIssueStatus(
+    await widget.controller.reviewAndAssignIssue(
       issueId: issue.id,
       status: result.status,
+      reviewerName: reviewer.fullName,
+      assignedProvider: result.assignedProvider,
+      clearAssignment: result.clearAssignment,
       adminNote: result.adminNote,
     );
     if (!mounted) return;
+    final assignedNote = result.assignedProvider != null
+        ? ' · Assigned to ${result.assignedProvider!.name}'
+        : '';
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Updated "${issue.title}" to ${result.status.label}'),
+        content: Text(
+          'Updated ${issue.displayComplaintId} (${result.status.label})$assignedNote',
+        ),
       ),
     );
   }
@@ -104,10 +128,13 @@ class _IssuePortalScreenState extends State<IssuePortalScreen> {
     if (removed == null) return;
     messenger.showSnackBar(
       SnackBar(
-        content: Text('Removed "${removed.title}"'),
+        content: Text('Removed "${removed.displayComplaintId}"'),
         action: SnackBarAction(
           label: 'Undo',
-          onPressed: () => widget.controller.reportIssue(removed),
+          onPressed: () => widget.controller.reportIssue(
+            removed,
+            createNotification: false,
+          ),
         ),
       ),
     );
@@ -121,13 +148,18 @@ class _IssuePortalScreenState extends State<IssuePortalScreen> {
         widget.authController,
       ]),
       builder: (context, _) {
-        final isAdmin =
-            widget.authController.permissions.canAccessAdminManagement;
+        final perms = widget.authController.permissions;
+        final isAdmin = perms.canAccessAdminManagement;
+        final canReview = perms.canReviewComplaintsAndAssignProvider;
+        final canSeeAlerts = perms.canReceiveComplaintNotifications;
+        final unreadAlerts =
+            widget.controller.unreadComplaintNotificationsCount;
         final allIssues = widget.controller.issues;
         final openCount = widget.controller.openIssuesCount;
         final inProgressCount = widget.controller.inProgressIssuesCount;
         final resolvedCount = widget.controller.resolvedIssuesCount;
         final urgentCount = widget.controller.urgentIssuesCount;
+        final unassignedCount = widget.controller.unassignedIssuesCount;
 
         final query = _searchController.text;
         final filtered = allIssues.where((issue) {
@@ -158,6 +190,17 @@ class _IssuePortalScreenState extends State<IssuePortalScreen> {
           appBar: AppBar(
             title: Text('Issue Portal (${allIssues.length})'),
             actions: [
+              if (canSeeAlerts)
+                IconButton(
+                  tooltip: 'Coordinator complaint alerts',
+                  onPressed: _openNotifications,
+                  icon: Badge(
+                    isLabelVisible: unreadAlerts > 0,
+                    backgroundColor: AppTheme.emergencyRed,
+                    label: Text('$unreadAlerts'),
+                    child: const Icon(Icons.notifications_outlined),
+                  ),
+                ),
               IconButton(
                 tooltip: _sortByPriority
                     ? 'Sort by newest'
@@ -255,6 +298,11 @@ class _IssuePortalScreenState extends State<IssuePortalScreen> {
                                     _HeroCountPill(
                                       icon: Icons.warning_rounded,
                                       label: '$urgentCount Urgent',
+                                    ),
+                                  if (unassignedCount > 0)
+                                    _HeroCountPill(
+                                      icon: Icons.person_search_rounded,
+                                      label: '$unassignedCount Unassigned',
                                     ),
                                 ],
                               ),
@@ -354,7 +402,7 @@ class _IssuePortalScreenState extends State<IssuePortalScreen> {
                             onChanged: (_) => setState(() {}),
                             decoration: InputDecoration(
                               hintText:
-                                  'Search title, category, location, priority...',
+                                  'Search complaint ID, title, provider, location...',
                               prefixIcon: Icon(
                                 Icons.search_rounded,
                                 color: colors.primary,
@@ -475,8 +523,8 @@ class _IssuePortalScreenState extends State<IssuePortalScreen> {
                                     Expanded(
                                       child: IssueCard(
                                         issue: left,
-                                        onUpdateStatus: isAdmin
-                                            ? () => _updateStatus(left)
+                                        onUpdateStatus: canReview
+                                            ? () => _reviewAndAssign(left)
                                             : null,
                                         onDelete: isAdmin
                                             ? () => _deleteIssue(left)
@@ -488,8 +536,8 @@ class _IssuePortalScreenState extends State<IssuePortalScreen> {
                                       child: rightIdx < filtered.length
                                           ? IssueCard(
                                               issue: filtered[rightIdx],
-                                              onUpdateStatus: isAdmin
-                                                  ? () => _updateStatus(
+                                              onUpdateStatus: canReview
+                                                  ? () => _reviewAndAssign(
                                                         filtered[rightIdx],
                                                       )
                                                   : null,
@@ -512,8 +560,8 @@ class _IssuePortalScreenState extends State<IssuePortalScreen> {
                               padding: const EdgeInsets.only(bottom: 12),
                               child: IssueCard(
                                 issue: issue,
-                                onUpdateStatus: isAdmin
-                                    ? () => _updateStatus(issue)
+                                onUpdateStatus: canReview
+                                    ? () => _reviewAndAssign(issue)
                                     : null,
                                 onDelete: isAdmin
                                     ? () => _deleteIssue(issue)
@@ -643,103 +691,6 @@ class _HeroCountPill extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _IssueStatusUpdate {
-  const _IssueStatusUpdate({required this.status, required this.adminNote});
-
-  final IssueStatus status;
-  final String adminNote;
-}
-
-class _IssueStatusDialog extends StatefulWidget {
-  const _IssueStatusDialog({required this.issue});
-
-  final CommunityIssue issue;
-
-  @override
-  State<_IssueStatusDialog> createState() => _IssueStatusDialogState();
-}
-
-class _IssueStatusDialogState extends State<_IssueStatusDialog> {
-  late IssueStatus _status;
-  late final TextEditingController _noteController;
-
-  @override
-  void initState() {
-    super.initState();
-    _status = widget.issue.status;
-    _noteController = TextEditingController(text: widget.issue.adminNote);
-  }
-
-  @override
-  void dispose() {
-    _noteController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Update Issue Status'),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              widget.issue.title,
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<IssueStatus>(
-              initialValue: _status,
-              decoration: const InputDecoration(
-                labelText: 'Status',
-                prefixIcon: Icon(Icons.flag_outlined),
-              ),
-              items: IssueStatus.values
-                  .map(
-                    (s) => DropdownMenuItem<IssueStatus>(
-                      value: s,
-                      child: Text(s.label),
-                    ),
-                  )
-                  .toList(),
-              onChanged: (value) {
-                if (value != null) setState(() => _status = value);
-              },
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _noteController,
-              maxLines: 3,
-              decoration: const InputDecoration(
-                labelText: 'Administrator Note (optional)',
-                hintText: 'Assigned vendor, ETA, or resolution update...',
-                alignLabelWithHint: true,
-              ),
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.of(context).pop(
-            _IssueStatusUpdate(
-              status: _status,
-              adminNote: _noteController.text.trim(),
-            ),
-          ),
-          child: const Text('Save Status'),
-        ),
-      ],
     );
   }
 }

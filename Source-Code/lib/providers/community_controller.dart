@@ -4,6 +4,7 @@ import '../core/app_constants.dart';
 import '../models/community_contact.dart';
 import '../models/community_directory_entry.dart';
 import '../models/community_issue.dart';
+import '../models/complaint_notification.dart';
 import '../models/directory_filter.dart';
 import '../models/flat_ownership.dart';
 import '../models/provider_review.dart';
@@ -21,6 +22,7 @@ class CommunityController extends ChangeNotifier {
     List<RentalHouse>? initialRentalHouses,
     List<ProviderReview>? initialProviderReviews,
     List<CommunityIssue>? initialIssues,
+    List<ComplaintNotification>? initialNotifications,
     ThemeMode initialThemeMode = ThemeMode.system,
   })  : _storage = storage ?? DirectoryStorage(),
         _residents = List<Resident>.from(initialResidents ?? const <Resident>[]),
@@ -52,13 +54,17 @@ class CommunityController extends ChangeNotifier {
         _issues = List<CommunityIssue>.from(
           initialIssues ?? const <CommunityIssue>[],
         ),
+        _notifications = List<ComplaintNotification>.from(
+          initialNotifications ?? const <ComplaintNotification>[],
+        ),
         _themeMode = initialThemeMode,
         _isLoaded = initialResidents != null ||
             initialContacts != null ||
             initialFlatOwnership != null ||
             initialRentalHouses != null ||
             initialProviderReviews != null ||
-            initialIssues != null;
+            initialIssues != null ||
+            initialNotifications != null;
 
   final DirectoryStorage _storage;
   List<Resident> _residents;
@@ -67,6 +73,7 @@ class CommunityController extends ChangeNotifier {
   List<RentalHouse> _rentalHouses;
   List<ProviderReview> _providerReviews;
   List<CommunityIssue> _issues;
+  List<ComplaintNotification> _notifications;
   DirectoryFilter _filter = const DirectoryFilter();
   ThemeMode _themeMode;
   bool _isLoaded;
@@ -131,10 +138,82 @@ class CommunityController extends ChangeNotifier {
             i.priority == IssuePriority.urgent,
       )
       .length;
+  int get unassignedIssuesCount => _issues
+      .where((i) => i.status != IssueStatus.resolved && !i.isAssigned)
+      .length;
+
+  List<ComplaintNotification> get complaintNotifications {
+    final sorted = List<ComplaintNotification>.from(_notifications)
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return List<ComplaintNotification>.unmodifiable(sorted);
+  }
+
+  int get unreadComplaintNotificationsCount =>
+      _notifications.where((n) => !n.isRead).length;
+
+  CommunityIssue? issueById(String id) {
+    for (final issue in _issues) {
+      if (issue.id == id) return issue;
+    }
+    return null;
+  }
 
   String generateIssueId() {
     _idCounter++;
     return 'iss-${DateTime.now().microsecondsSinceEpoch}-$_idCounter';
+  }
+
+  String generateComplaintId({DateTime? now}) {
+    final year = (now ?? DateTime.now()).year;
+    final prefix = 'CMP-$year-';
+    final existingIds = <String>{
+      for (final i in _issues)
+        if (i.complaintId.isNotEmpty) i.complaintId,
+      for (final n in _notifications)
+        if (n.complaintId.isNotEmpty) n.complaintId,
+    };
+
+    var maxSeq = 0;
+    for (final cid in existingIds) {
+      if (!cid.startsWith(prefix)) continue;
+      final parsed = int.tryParse(cid.substring(prefix.length));
+      if (parsed != null && parsed > maxSeq) maxSeq = parsed;
+    }
+
+    var nextSeq = maxSeq + 1;
+    var candidate = '$prefix${nextSeq.toString().padLeft(4, '0')}';
+    while (existingIds.contains(candidate)) {
+      nextSeq++;
+      candidate = '$prefix${nextSeq.toString().padLeft(4, '0')}';
+    }
+    return candidate;
+  }
+
+  List<CommunityContact> suggestedProvidersForIssue(IssueCategory category) {
+    final preferredCategories = <String>{
+      switch (category) {
+        IssueCategory.plumbing => 'Plumbing',
+        IssueCategory.electrical => 'Electrical',
+        IssueCategory.waterSupply => 'Water Supply',
+        IssueCategory.cleaning => 'Cleaning',
+        IssueCategory.security => 'Security',
+        IssueCategory.buildingMaintenance => 'General Maintenance',
+        IssueCategory.road => 'General Maintenance',
+        IssueCategory.other => 'General Maintenance',
+      },
+      if (category == IssueCategory.buildingMaintenance) 'Carpentry',
+    };
+
+    final list = List<CommunityContact>.from(_contacts);
+    list.sort((a, b) {
+      final aPref = preferredCategories.contains(a.category);
+      final bPref = preferredCategories.contains(b.category);
+      if (aPref != bPref) return aPref ? -1 : 1;
+      final catCmp = a.category.compareTo(b.category);
+      if (catCmp != 0) return catCmp;
+      return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+    });
+    return list;
   }
 
   List<ProviderReview> reviewsForProvider(String providerId) {
@@ -348,6 +427,7 @@ class CommunityController extends ChangeNotifier {
     _rentalHouses = loaded.rentalHouses;
     _providerReviews = loaded.providerReviews;
     _issues = loaded.communityIssues;
+    _notifications = loaded.complaintNotifications;
     _themeMode = loaded.themeMode;
     _isLoaded = true;
     notifyListeners();
@@ -605,10 +685,106 @@ class CommunityController extends ChangeNotifier {
     return removed;
   }
 
-  Future<void> reportIssue(CommunityIssue issue) async {
-    _issues.add(issue);
+  Future<CommunityIssue> reportIssue(
+    CommunityIssue issue, {
+    bool createNotification = true,
+  }) async {
+    final now = DateTime.now();
+    final existingIds = _issues.map((i) => i.complaintId).toSet();
+    final uniqueComplaintId = issue.hasComplaintId &&
+            !existingIds.contains(issue.complaintId.trim())
+        ? issue.complaintId.trim()
+        : generateComplaintId(now: issue.createdAt);
+
+    final saved = issue.copyWith(complaintId: uniqueComplaintId);
+    _issues.add(saved);
+
+    if (createNotification) {
+      _idCounter++;
+      _notifications.add(
+        ComplaintNotification(
+          id: 'ntf-${now.microsecondsSinceEpoch}-$_idCounter',
+          complaintId: uniqueComplaintId,
+          issueId: saved.id,
+          title: 'New Complaint: $uniqueComplaintId',
+          message:
+              '${saved.title} · ${saved.category.label} (${saved.priority.label}) reported by ${saved.reporterName}',
+          createdAt: now,
+          isRead: false,
+        ),
+      );
+    }
+
     notifyListeners();
     await _storage.saveCommunityIssues(_issues);
+    if (createNotification) {
+      await _storage.saveComplaintNotifications(_notifications);
+    }
+    return saved;
+  }
+
+  Future<void> reviewAndAssignIssue({
+    required String issueId,
+    required IssueStatus status,
+    required String reviewerName,
+    CommunityContact? assignedProvider,
+    bool clearAssignment = false,
+    String? adminNote,
+  }) async {
+    final index = _issues.indexWhere((i) => i.id == issueId);
+    if (index == -1) return;
+    final now = DateTime.now();
+    final current = _issues[index];
+
+    final effectiveStatus = assignedProvider != null &&
+            status == IssueStatus.open &&
+            current.status == IssueStatus.open
+        ? IssueStatus.inProgress
+        : status;
+
+    _issues[index] = current.copyWith(
+      status: effectiveStatus,
+      adminNote: adminNote != null ? adminNote.trim() : current.adminNote,
+      assignedProviderId: assignedProvider?.id,
+      assignedProviderName: assignedProvider?.name,
+      assignedProviderCategory: assignedProvider?.category,
+      assignedAt: assignedProvider != null ? now : current.assignedAt,
+      clearAssignment: clearAssignment,
+      reviewedBy: reviewerName.trim(),
+      reviewedAt: now,
+      updatedAt: now,
+    );
+
+    for (var i = 0; i < _notifications.length; i++) {
+      if (_notifications[i].issueId == issueId && !_notifications[i].isRead) {
+        _notifications[i] = _notifications[i].copyWith(isRead: true);
+      }
+    }
+
+    notifyListeners();
+    await _storage.saveCommunityIssues(_issues);
+    await _storage.saveComplaintNotifications(_notifications);
+  }
+
+  Future<void> markNotificationRead(String notificationId) async {
+    final index = _notifications.indexWhere((n) => n.id == notificationId);
+    if (index == -1 || _notifications[index].isRead) return;
+    _notifications[index] = _notifications[index].copyWith(isRead: true);
+    notifyListeners();
+    await _storage.saveComplaintNotifications(_notifications);
+  }
+
+  Future<void> markAllNotificationsRead() async {
+    var changed = false;
+    for (var i = 0; i < _notifications.length; i++) {
+      if (!_notifications[i].isRead) {
+        _notifications[i] = _notifications[i].copyWith(isRead: true);
+        changed = true;
+      }
+    }
+    if (!changed) return;
+    notifyListeners();
+    await _storage.saveComplaintNotifications(_notifications);
   }
 
   Future<void> updateIssueStatus({
@@ -652,6 +828,7 @@ class CommunityController extends ChangeNotifier {
       rentalHouses: _rentalHouses,
       providerReviews: _providerReviews,
       communityIssues: _issues,
+      complaintNotifications: _notifications,
     );
   }
 
@@ -679,6 +856,10 @@ class CommunityController extends ChangeNotifier {
       }
       if (parsed.communityIssues.isNotEmpty) {
         _issues = List<CommunityIssue>.from(parsed.communityIssues);
+      }
+      if (parsed.complaintNotifications.isNotEmpty) {
+        _notifications =
+            List<ComplaintNotification>.from(parsed.complaintNotifications);
       }
     } else {
       for (final incoming in parsed.residents) {
@@ -734,6 +915,15 @@ class CommunityController extends ChangeNotifier {
           _issues[existingIdx] = incoming;
         }
       }
+      for (final incoming in parsed.complaintNotifications) {
+        final existingIdx =
+            _notifications.indexWhere((n) => n.id == incoming.id);
+        if (existingIdx == -1) {
+          _notifications.add(incoming);
+        } else {
+          _notifications[existingIdx] = incoming;
+        }
+      }
     }
 
     notifyListeners();
@@ -743,6 +933,7 @@ class CommunityController extends ChangeNotifier {
     await _storage.saveRentalHouses(_rentalHouses);
     await _storage.saveProviderReviews(_providerReviews);
     await _storage.saveCommunityIssues(_issues);
+    await _storage.saveComplaintNotifications(_notifications);
     return parsed;
   }
 
@@ -753,6 +944,7 @@ class CommunityController extends ChangeNotifier {
     _rentalHouses = SeedData.initialRentalHouses();
     _providerReviews = SeedData.initialProviderReviews();
     _issues = <CommunityIssue>[];
+    _notifications = <ComplaintNotification>[];
     _filter = const DirectoryFilter();
     notifyListeners();
     await _storage.saveResidents(_residents);
@@ -761,5 +953,6 @@ class CommunityController extends ChangeNotifier {
     await _storage.saveRentalHouses(_rentalHouses);
     await _storage.saveProviderReviews(_providerReviews);
     await _storage.saveCommunityIssues(_issues);
+    await _storage.saveComplaintNotifications(_notifications);
   }
 }

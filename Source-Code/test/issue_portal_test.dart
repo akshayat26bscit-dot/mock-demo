@@ -62,13 +62,52 @@ void main() {
       updatedAt: now,
     );
 
-    await controller.reportIssue(issue);
+    final saved = await controller.reportIssue(issue);
+    expect(saved.complaintId, startsWith('CMP-${now.year}-'));
+    expect(saved.complaintId, 'CMP-${now.year}-0001');
     expect(controller.issues.length, 1);
     expect(controller.openIssuesCount, 1);
     expect(controller.urgentIssuesCount, 1);
+    expect(controller.unassignedIssuesCount, 1);
+    expect(controller.unreadComplaintNotificationsCount, 1);
     expect(controller.issues.first.communityLocation, AppConstants.location);
     expect(controller.issues.first.photos.first.fileName, 'gate_lamp.jpg');
     expect(controller.issues.first.matchesQuery('gate_lamp.jpg'), isTrue);
+    expect(controller.issues.first.matchesQuery(saved.complaintId), isTrue);
+
+    // Second issue receives a distinct sequential unique complaint ID.
+    final secondSaved = await controller.reportIssue(
+      issue.copyWith(
+        id: controller.generateIssueId(),
+        complaintId: '',
+        title: 'Water pump valve dripping',
+        category: IssueCategory.plumbing,
+      ),
+    );
+    expect(secondSaved.complaintId, 'CMP-${now.year}-0002');
+    expect(secondSaved.complaintId, isNot(saved.complaintId));
+    expect(controller.unreadComplaintNotificationsCount, 2);
+
+    // Suggested providers place matching category first.
+    final suggestedPlumbers =
+        controller.suggestedProvidersForIssue(IssueCategory.plumbing);
+    expect(suggestedPlumbers.first.category, 'Plumbing');
+
+    // Authorized Coordinator/Admin review assigns provider and clears alert.
+    final plumber = suggestedPlumbers.first;
+    await controller.reviewAndAssignIssue(
+      issueId: secondSaved.id,
+      status: IssueStatus.open,
+      reviewerName: 'Building Coordinator',
+      assignedProvider: plumber,
+      adminNote: 'Scheduled inspection tomorrow morning.',
+    );
+    final updatedSecond = controller.issueById(secondSaved.id)!;
+    expect(updatedSecond.status, IssueStatus.inProgress);
+    expect(updatedSecond.assignedProviderId, plumber.id);
+    expect(updatedSecond.assignedProviderName, plumber.name);
+    expect(updatedSecond.reviewedBy, 'Building Coordinator');
+    expect(controller.unreadComplaintNotificationsCount, 1);
 
     await controller.updateIssueStatus(
       issueId: issue.id,
@@ -79,21 +118,28 @@ void main() {
     expect(controller.openIssuesCount, 0);
     expect(controller.urgentIssuesCount, 0);
     expect(
-      controller.issues.first.adminNote,
+      controller.issueById(issue.id)!.adminNote,
       'Replaced LED driver module.',
     );
 
     final backupJson = controller.exportBackupJson();
     expect(backupJson, contains('"communityIssues"'));
+    expect(backupJson, contains('"complaintNotifications"'));
     final restored = await controller.importBackupJson(
       backupJson,
       replaceExisting: true,
     );
-    expect(restored.communityIssues.length, 1);
+    expect(restored.communityIssues.length, 2);
+    expect(restored.complaintNotifications.length, 2);
 
     final removed = await controller.deleteIssue(issue.id);
     expect(removed?.id, issue.id);
-    expect(controller.issues, isEmpty);
+    expect(controller.issues.length, 1);
+
+    // Undo preserves original complaint ID without adding a duplicate alert.
+    await controller.reportIssue(removed!, createNotification: false);
+    expect(controller.issues.length, 2);
+    expect(controller.complaintNotifications.length, 2);
   });
 
   test('normalizes foreign communityLocation on Issue JSON import', () {

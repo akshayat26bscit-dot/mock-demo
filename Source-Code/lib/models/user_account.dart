@@ -61,6 +61,12 @@ class RolePermissions {
 
   bool get canAccessAdminManagement => role == UserRole.admin;
 
+  bool get canReviewComplaintsAndAssignProvider =>
+      role == UserRole.coordinator || role == UserRole.admin;
+
+  bool get canReceiveComplaintNotifications =>
+      role == UserRole.coordinator || role == UserRole.admin;
+
   bool canEditResident(UserAccount user, Resident resident) {
     if (canEditAnyResident) return true;
     if (user.linkedResidentId.isNotEmpty &&

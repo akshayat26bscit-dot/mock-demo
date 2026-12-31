@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rainwater_calculator/app.dart';
 import 'package:rainwater_calculator/core/app_constants.dart';
+import 'package:rainwater_calculator/models/community_issue.dart';
 import 'package:rainwater_calculator/models/user_account.dart';
 import 'package:rainwater_calculator/providers/auth_controller.dart';
 import 'package:rainwater_calculator/providers/community_controller.dart';
@@ -734,5 +735,68 @@ void main() {
     expect(find.text('Urgent Priority'), findsOneWidget);
     expect(find.text('Open'), findsOneWidget);
     expect(find.textContaining('pothole_gate.jpg'), findsOneWidget);
+    expect(find.textContaining('CMP-'), findsOneWidget);
+    expect(find.text('Review & Assign'), findsNothing);
+    expect(find.byTooltip('Coordinator complaint alerts'), findsNothing);
+  });
+
+  testWidgets('Coordinator receives complaint alert, reviews, and assigns suitable provider', (tester) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final controller = seededController();
+    final now = DateTime.now();
+    await controller.reportIssue(
+      CommunityIssue(
+        id: 'iss-plumb-test',
+        title: 'Main pipe valve leak',
+        category: IssueCategory.plumbing,
+        description: 'Constant dripping observed near Building A ground floor.',
+        priority: IssuePriority.high,
+        reporterUserId: 'usr-res',
+        reporterName: 'Resident Member',
+        reporterUnit: 'Building A · A-102',
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
+
+    await tester.pumpWidget(
+      ConnectaCommunityApp(
+        controller: controller,
+        authController: signedInAuth(UserRole.coordinator),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Issue Portal'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('CMP-${now.year}-0001'), findsOneWidget);
+    expect(find.text('Review & Assign'), findsOneWidget);
+    expect(find.byTooltip('Coordinator complaint alerts'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Coordinator complaint alerts'));
+    await tester.pumpAndSettle();
+    expect(find.text('Coordinator Alerts'), findsOneWidget);
+    expect(find.text('New Complaint: CMP-${now.year}-0001'), findsOneWidget);
+
+    await tester.tap(find.text('New Complaint: CMP-${now.year}-0001'));
+    await tester.pumpAndSettle();
+    expect(find.text('Review Complaint'), findsOneWidget);
+
+    await tester.tap(find.text('Unassigned (no provider yet)'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Karthik Subramanian').last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Save Review & Assign'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Assigned to Karthik Subramanian · Plumbing'), findsOneWidget);
+    expect(find.text('In Progress'), findsOneWidget);
+    expect(controller.unreadComplaintNotificationsCount, 0);
   });
 }
