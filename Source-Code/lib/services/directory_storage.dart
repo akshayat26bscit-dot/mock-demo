@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/app_constants.dart';
 import '../models/community_contact.dart';
+import '../models/community_issue.dart';
 import '../models/flat_ownership.dart';
 import '../models/provider_review.dart';
 import '../models/rental_house.dart';
@@ -19,6 +20,7 @@ class LoadedDirectoryData {
     required this.rentalHouses,
     required this.providerReviews,
     required this.themeMode,
+    this.communityIssues = const <CommunityIssue>[],
   });
 
   final List<Resident> residents;
@@ -26,6 +28,7 @@ class LoadedDirectoryData {
   final List<FlatOwnershipRecord> flatOwnership;
   final List<RentalHouse> rentalHouses;
   final List<ProviderReview> providerReviews;
+  final List<CommunityIssue> communityIssues;
   final ThemeMode themeMode;
 }
 
@@ -37,6 +40,7 @@ class ImportResult {
     this.flatOwnership = const <FlatOwnershipRecord>[],
     this.rentalHouses = const <RentalHouse>[],
     this.providerReviews = const <ProviderReview>[],
+    this.communityIssues = const <CommunityIssue>[],
     this.normalizedLocationCount = 0,
   });
 
@@ -45,6 +49,7 @@ class ImportResult {
   final List<FlatOwnershipRecord> flatOwnership;
   final List<RentalHouse> rentalHouses;
   final List<ProviderReview> providerReviews;
+  final List<CommunityIssue> communityIssues;
   final int skippedCount;
   final int normalizedLocationCount;
 }
@@ -161,14 +166,27 @@ class DirectoryStorage {
       );
     }
 
+    final communityIssues = _decodeCommunityIssues(
+      prefs.getString(AppConstants.storageIssuesKey),
+    );
+
     return LoadedDirectoryData(
       residents: residents,
       contacts: contacts,
       flatOwnership: flatOwnership,
       rentalHouses: rentalHouses,
       providerReviews: providerReviews,
+      communityIssues: communityIssues,
       themeMode: themeMode,
     );
+  }
+
+  Future<void> saveCommunityIssues(List<CommunityIssue> issues) async {
+    final prefs = await SharedPreferences.getInstance();
+    final encoded = jsonEncode(
+      issues.map((item) => item.toJson()).toList(growable: false),
+    );
+    await prefs.setString(AppConstants.storageIssuesKey, encoded);
   }
 
   Future<void> saveProviderReviews(List<ProviderReview> reviews) async {
@@ -229,6 +247,7 @@ class DirectoryStorage {
     List<FlatOwnershipRecord> flatOwnership = const <FlatOwnershipRecord>[],
     List<RentalHouse> rentalHouses = const <RentalHouse>[],
     List<ProviderReview> providerReviews = const <ProviderReview>[],
+    List<CommunityIssue> communityIssues = const <CommunityIssue>[],
   }) {
     final payload = <String, dynamic>{
       'app': AppConstants.appName,
@@ -246,6 +265,8 @@ class DirectoryStorage {
           rentalHouses.map((h) => h.toJson()).toList(growable: false),
       'providerReviews':
           providerReviews.map((r) => r.toJson()).toList(growable: false),
+      'communityIssues':
+          communityIssues.map((i) => i.toJson()).toList(growable: false),
     };
     return const JsonEncoder.withIndent('  ').convert(payload);
   }
@@ -262,6 +283,7 @@ class DirectoryStorage {
     List<dynamic> rawOwnership = const <dynamic>[];
     List<dynamic> rawRentals = const <dynamic>[];
     List<dynamic> rawReviews = const <dynamic>[];
+    List<dynamic> rawIssues = const <dynamic>[];
 
     if (decoded is List) {
       rawResidents = decoded;
@@ -282,13 +304,17 @@ class DirectoryStorage {
       if (map['providerReviews'] is List) {
         rawReviews = map['providerReviews'] as List<dynamic>;
       }
+      if (map['communityIssues'] is List) {
+        rawIssues = map['communityIssues'] as List<dynamic>;
+      }
       if (map['residents'] is! List &&
           map['contacts'] is! List &&
           map['flatOwnership'] is! List &&
           map['rentalHouses'] is! List &&
-          map['providerReviews'] is! List) {
+          map['providerReviews'] is! List &&
+          map['communityIssues'] is! List) {
         throw const FormatException(
-          'JSON must contain a "residents", "contacts", "flatOwnership", "rentalHouses", or "providerReviews" list.',
+          'JSON must contain a "residents", "contacts", "flatOwnership", "rentalHouses", "providerReviews", or "communityIssues" list.',
         );
       }
     } else {
@@ -302,6 +328,7 @@ class DirectoryStorage {
     final ownership = <FlatOwnershipRecord>[];
     final rentals = <RentalHouse>[];
     final reviews = <ProviderReview>[];
+    final issues = <CommunityIssue>[];
     var skipped = 0;
     var normalizedLocationCount = 0;
 
@@ -380,11 +407,27 @@ class DirectoryStorage {
       }
     }
 
+    for (final entry in rawIssues) {
+      if (entry is Map) {
+        final incomingLoc = (entry['communityLocation'] ?? '').toString().trim();
+        if (incomingLoc.isNotEmpty && incomingLoc != AppConstants.location) {
+          normalizedLocationCount++;
+        }
+      }
+      final parsed = CommunityIssue.fromJson(entry);
+      if (parsed != null) {
+        issues.add(parsed);
+      } else {
+        skipped++;
+      }
+    }
+
     if (residents.isEmpty &&
         contacts.isEmpty &&
         ownership.isEmpty &&
         rentals.isEmpty &&
-        reviews.isEmpty) {
+        reviews.isEmpty &&
+        issues.isEmpty) {
       throw const FormatException(
         'No valid directory records were found in the JSON.',
       );
@@ -396,6 +439,7 @@ class DirectoryStorage {
       flatOwnership: ownership,
       rentalHouses: rentals,
       providerReviews: reviews,
+      communityIssues: issues,
       skippedCount: skipped,
       normalizedLocationCount: normalizedLocationCount,
     );
@@ -478,6 +522,22 @@ class DirectoryStorage {
       return items;
     } catch (_) {
       return <ProviderReview>[];
+    }
+  }
+
+  List<CommunityIssue> _decodeCommunityIssues(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return <CommunityIssue>[];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return <CommunityIssue>[];
+      final items = <CommunityIssue>[];
+      for (final entry in decoded) {
+        final issue = CommunityIssue.fromJson(entry);
+        if (issue != null) items.add(issue);
+      }
+      return items;
+    } catch (_) {
+      return <CommunityIssue>[];
     }
   }
 

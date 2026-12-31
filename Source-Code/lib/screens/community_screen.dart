@@ -461,6 +461,26 @@ class CommunityScreen extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           child: Column(
             children: [
+              ListTile(
+                leading: const Icon(
+                  Icons.report_problem_rounded,
+                  color: AppTheme.pinnedAmber,
+                ),
+                title: const Text(
+                  'Issue Portal',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+                subtitle: Text(
+                  '${controller.openIssuesCount} open · Report plumbing, electrical, road, security & other issues',
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => AppRoutes.openIssuePortal(
+                  context,
+                  controller: controller,
+                  authController: authController,
+                ),
+              ),
+              const Divider(height: 1),
               if (perms.canAccessAdminManagement) ...[
                 ListTile(
                   leading: const Icon(Icons.dashboard_customize_rounded),

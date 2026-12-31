@@ -168,6 +168,11 @@ class DashboardScreen extends StatelessWidget {
                       authController: authController,
                     ),
                     onOpenContacts: onOpenContacts,
+                    onOpenIssues: () => AppRoutes.openIssuePortal(
+                      context,
+                      controller: controller,
+                      authController: authController,
+                    ),
                   ),
                   const SizedBox(height: 22),
                   GridView(
@@ -337,6 +342,50 @@ class DashboardScreen extends StatelessWidget {
                       ),
                     ),
                   ),
+                  const SizedBox(height: 12),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: colors.surface,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: AppTheme.cardBorderColor(context),
+                      ),
+                      boxShadow: AppTheme.softShadow(context),
+                    ),
+                    child: ListTile(
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 4,
+                      ),
+                      leading: Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: AppTheme.pinnedAmber.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(
+                          Icons.report_problem_rounded,
+                          color: AppTheme.pinnedAmber,
+                        ),
+                      ),
+                      title: const Text(
+                        'Issue Portal',
+                        style: TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                      subtitle: Text(
+                        '${controller.openIssuesCount} Open · '
+                        '${controller.inProgressIssuesCount} In Progress · '
+                        '${controller.resolvedIssuesCount} Resolved',
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => AppRoutes.openIssuePortal(
+                        context,
+                        controller: controller,
+                        authController: authController,
+                      ),
+                    ),
+                  ),
                   const SizedBox(height: 26),
                   if (isDesktop)
                     Row(
@@ -419,6 +468,7 @@ class _HeroBanner extends StatelessWidget {
     required this.onOpenDirectory,
     required this.onOpenAdmin,
     required this.onOpenContacts,
+    required this.onOpenIssues,
     this.userName,
   });
 
@@ -434,6 +484,7 @@ class _HeroBanner extends StatelessWidget {
   final VoidCallback onOpenDirectory;
   final VoidCallback onOpenAdmin;
   final VoidCallback onOpenContacts;
+  final VoidCallback onOpenIssues;
 
   @override
   Widget build(BuildContext context) {
@@ -587,6 +638,17 @@ class _HeroBanner extends StatelessWidget {
                       ),
                       icon: const Icon(Icons.call_rounded),
                       label: const Text('Call Portal'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: onOpenIssues,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        side: BorderSide(
+                          color: Colors.white.withValues(alpha: 0.45),
+                        ),
+                      ),
+                      icon: const Icon(Icons.report_problem_rounded),
+                      label: const Text('Issues'),
                     ),
                   ],
                 ),

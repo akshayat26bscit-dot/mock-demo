@@ -667,4 +667,72 @@ void main() {
     expect(find.text('98765 11111'), findsNothing);
     expect(find.text('Pending admin verification'), findsOneWidget);
   });
+
+  testWidgets('Issue Portal supports 8 categories, priority, description, and optional photos', (tester) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      ConnectaCommunityApp(
+        controller: seededController(),
+        authController: signedInAuth(UserRole.resident),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Issue Portal'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Senjerimalai Issue Portal'), findsOneWidget);
+    expect(find.text('Plumbing'), findsWidgets);
+    expect(find.text('Electrical'), findsWidgets);
+    expect(find.text('Water Supply'), findsWidgets);
+    expect(find.text('Cleaning'), findsWidgets);
+    expect(find.text('Security'), findsWidgets);
+    expect(find.text('Road'), findsWidgets);
+    expect(find.text('Building Maintenance'), findsWidgets);
+    expect(find.text('Other'), findsWidgets);
+
+    // Quick-report Road issue with Urgent priority and optional photo attachment.
+    await tester.tap(find.text('Road').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Report Community Issue'), findsOneWidget);
+
+    await tester.enterText(
+      find.byType(TextFormField).at(0),
+      'Pothole near main entrance',
+    );
+    await tester.enterText(
+      find.byType(TextFormField).at(1),
+      'Deep pothole causing trouble for two-wheelers near the security gate.',
+    );
+    await tester.tap(find.text('Urgent'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Add Photo'));
+    await tester.pumpAndSettle();
+    final dialogFields = find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.byType(TextFormField),
+    );
+    await tester.enterText(dialogFields.at(0), 'pothole_gate.jpg');
+    await tester.enterText(dialogFields.at(1), 'Near gate lamp post');
+    await tester.tap(find.text('Attach'));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.text('Submit Issue'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(find.text('Submit Issue'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pothole near main entrance'), findsOneWidget);
+    expect(find.text('Urgent Priority'), findsOneWidget);
+    expect(find.text('Open'), findsOneWidget);
+    expect(find.textContaining('pothole_gate.jpg'), findsOneWidget);
+  });
 }
