@@ -1,5 +1,5 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../core/app_constants.dart';
 import '../models/resident.dart';
@@ -79,7 +79,7 @@ class ResidentDetailScreen extends StatelessWidget {
           return Scaffold(
             appBar: AppBar(title: const Text('Resident Profile')),
             body: EmptyState(
-              icon: Icons.person_off_outlined,
+              icon: Icons.person_off_rounded,
               title: 'Record not found',
               message: 'This resident entry may have been removed.',
               actionLabel: 'Back to Directory',
@@ -91,6 +91,155 @@ class ResidentDetailScreen extends StatelessWidget {
         final theme = Theme.of(context);
         final colors = theme.colorScheme;
 
+        final contactCard = _DetailSection(
+          icon: Icons.contact_phone_rounded,
+          title: 'Contact Information',
+          children: [
+            _DetailRow(
+              icon: Icons.phone_rounded,
+              label: 'Primary Phone',
+              value: resident.phone,
+              onCopy: () =>
+                  _copyText(context, 'primary phone', resident.phone),
+            ),
+            if (resident.altPhone.isNotEmpty)
+              _DetailRow(
+                icon: Icons.phone_in_talk_rounded,
+                label: 'Alternate / Intercom',
+                value: resident.altPhone,
+                onCopy: () =>
+                    _copyText(context, 'alternate phone', resident.altPhone),
+              ),
+            if (resident.email.isNotEmpty)
+              _DetailRow(
+                icon: Icons.email_rounded,
+                label: 'Email',
+                value: resident.email,
+                onCopy: () =>
+                    _copyText(context, 'email address', resident.email),
+              ),
+          ],
+        );
+
+        final emergencyCard = (resident.emergencyContactName.isNotEmpty ||
+                resident.emergencyContactPhone.isNotEmpty)
+            ? _DetailSection(
+                icon: Icons.emergency_rounded,
+                iconColor: AppTheme.emergencyRed,
+                title: 'Emergency Contact',
+                children: [
+                  if (resident.emergencyContactName.isNotEmpty)
+                    _DetailRow(
+                      icon: Icons.health_and_safety_rounded,
+                      label: 'Contact Person',
+                      value: resident.emergencyContactName,
+                    ),
+                  if (resident.emergencyContactPhone.isNotEmpty)
+                    _DetailRow(
+                      icon: Icons.phone_rounded,
+                      label: 'Emergency Phone',
+                      value: resident.emergencyContactPhone,
+                      onCopy: () => _copyText(
+                        context,
+                        'emergency phone',
+                        resident.emergencyContactPhone,
+                      ),
+                    ),
+                ],
+              )
+            : null;
+
+        final householdCard = _DetailSection(
+          icon: Icons.home_work_rounded,
+          title: 'Household & Community Details',
+          children: [
+            _DetailRow(
+              icon: Icons.apartment_rounded,
+              label: 'Block / Zone',
+              value: resident.block,
+            ),
+            _DetailRow(
+              icon: Icons.door_front_door_rounded,
+              label: 'Door / Plot Number',
+              value: resident.doorNumber,
+            ),
+            _DetailRow(
+              icon: Icons.family_restroom_rounded,
+              label: 'Family Members',
+              value: '${resident.familyCount}',
+            ),
+            if (resident.occupation.isNotEmpty)
+              _DetailRow(
+                icon: Icons.work_rounded,
+                label: 'Occupation',
+                value: resident.occupation,
+              ),
+            if (resident.vehicleNumber.isNotEmpty)
+              _DetailRow(
+                icon: Icons.directions_car_rounded,
+                label: 'Vehicle Number',
+                value: resident.vehicleNumber,
+                onCopy: () => _copyText(
+                  context,
+                  'vehicle number',
+                  resident.vehicleNumber,
+                ),
+              ),
+          ],
+        );
+
+        final notesCard = resident.notes.isNotEmpty
+            ? _DetailSection(
+                icon: Icons.notes_rounded,
+                title: 'Directory Notes',
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Text(
+                      resident.notes,
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  ),
+                ],
+              )
+            : null;
+
+        final statusCard = Container(
+          decoration: BoxDecoration(
+            color: colors.surface,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AppTheme.cardBorderColor(context)),
+            boxShadow: AppTheme.softShadow(context),
+          ),
+          child: Column(
+            children: [
+              SwitchListTile(
+                title: const Text(
+                  'Verified directory record',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+                subtitle: const Text(
+                  'Mark once phone and door details are confirmed',
+                ),
+                value: resident.isVerified,
+                onChanged: (_) => controller.toggleVerified(resident.id),
+              ),
+              const Divider(height: 1),
+              SwitchListTile(
+                title: const Text(
+                  'Active resident',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+                subtitle: const Text(
+                  'Turn off if household is temporarily away',
+                ),
+                value: resident.isActive,
+                onChanged: (_) => controller.toggleActive(resident.id),
+              ),
+            ],
+          ),
+        );
+
         return Scaffold(
           appBar: AppBar(
             title: const Text('Resident Profile'),
@@ -101,8 +250,10 @@ class ResidentDetailScreen extends StatelessWidget {
                     : 'Add to favorites',
                 onPressed: () => controller.toggleFavorite(resident.id),
                 icon: Icon(
-                  resident.isFavorite ? Icons.star : Icons.star_outline,
-                  color: resident.isFavorite ? AppTheme.hillAccent : null,
+                  resident.isFavorite
+                      ? Icons.star_rounded
+                      : Icons.star_outline_rounded,
+                  color: resident.isFavorite ? AppTheme.pinnedAmber : null,
                 ),
               ),
               IconButton(
@@ -112,8 +263,9 @@ class ResidentDetailScreen extends StatelessWidget {
                   controller: controller,
                   existing: resident,
                 ),
-                icon: const Icon(Icons.edit_outlined),
+                icon: const Icon(Icons.edit_rounded),
               ),
+              const SizedBox(width: 4),
             ],
           ),
           body: SafeArea(
@@ -121,298 +273,239 @@ class ResidentDetailScreen extends StatelessWidget {
               child: ConstrainedBox(
                 constraints:
                     const BoxConstraints(maxWidth: AppConstants.maxContentWidth),
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-                  children: [
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(20),
-                        child: Column(
-                          children: [
-                            CircleAvatar(
-                              radius: 36,
-                              backgroundColor: colors.primaryContainer,
-                              foregroundColor: colors.onPrimaryContainer,
-                              child: Text(
-                                Formatters.initials(resident.fullName),
-                                style: theme.textTheme.headlineSmall?.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                ),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final isWide = constraints.maxWidth >= 860;
+                    final hPad = isWide ? 24.0 : 16.0;
+
+                    return ListView(
+                      padding: EdgeInsets.fromLTRB(hPad, 16, hPad, 36),
+                      children: [
+                        Container(
+                          clipBehavior: Clip.antiAlias,
+                          decoration: BoxDecoration(
+                            gradient: AppTheme.heroGradient(context),
+                            borderRadius: BorderRadius.circular(24),
+                            boxShadow: const <BoxShadow>[
+                              BoxShadow(
+                                color: Color(0x241565C0),
+                                blurRadius: 20,
+                                offset: Offset(0, 8),
                               ),
-                            ),
-                            const SizedBox(height: 12),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
+                            ],
+                          ),
+                          child: Padding(
+                            padding: EdgeInsets.all(isWide ? 28 : 22),
+                            child: Column(
                               children: [
-                                Flexible(
+                                Container(
+                                  width: 78,
+                                  height: 78,
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.2),
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: Colors.white.withValues(alpha: 0.65),
+                                      width: 2.5,
+                                    ),
+                                  ),
+                                  alignment: Alignment.center,
                                   child: Text(
-                                    resident.fullName,
-                                    textAlign: TextAlign.center,
+                                    Formatters.initials(resident.fullName),
                                     style:
                                         theme.textTheme.headlineSmall?.copyWith(
+                                      color: Colors.white,
                                       fontWeight: FontWeight.w800,
                                     ),
                                   ),
                                 ),
-                                if (resident.isVerified) ...[
-                                  const SizedBox(width: 6),
-                                  const Icon(
-                                    Icons.verified,
-                                    size: 20,
-                                    color: AppTheme.verifiedGreen,
+                                const SizedBox(height: 14),
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Flexible(
+                                      child: Text(
+                                        resident.fullName,
+                                        textAlign: TextAlign.center,
+                                        style: theme.textTheme.headlineSmall
+                                            ?.copyWith(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ),
+                                    if (resident.isVerified) ...[
+                                      const SizedBox(width: 6),
+                                      const Icon(
+                                        Icons.verified_rounded,
+                                        size: 22,
+                                        color: Colors.white,
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  resident.unitLabel,
+                                  textAlign: TextAlign.center,
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: Colors.white.withValues(alpha: 0.88),
+                                    fontWeight: FontWeight.w600,
                                   ),
-                                ],
+                                ),
+                                const SizedBox(height: 14),
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  alignment: WrapAlignment.center,
+                                  children: [
+                                    _HeaderPill(label: resident.residencyType),
+                                    _HeaderPill(label: resident.role),
+                                    _HeaderPill(
+                                      label: resident.isActive
+                                          ? 'Active'
+                                          : 'Inactive',
+                                    ),
+                                    if (resident.bloodGroup.isNotEmpty)
+                                      _HeaderPill(
+                                        label: 'Blood ${resident.bloodGroup}',
+                                      ),
+                                  ],
+                                ),
+                                const SizedBox(height: 20),
+                                Wrap(
+                                  spacing: 10,
+                                  runSpacing: 10,
+                                  alignment: WrapAlignment.center,
+                                  children: [
+                                    FilledButton.icon(
+                                      onPressed: () => _copyText(
+                                        context,
+                                        'phone number',
+                                        resident.phone,
+                                      ),
+                                      style: FilledButton.styleFrom(
+                                        backgroundColor: Colors.white,
+                                        foregroundColor: AppTheme.royalBlue,
+                                      ),
+                                      icon: const Icon(Icons.copy_rounded),
+                                      label: const Text('Copy Phone'),
+                                    ),
+                                    OutlinedButton.icon(
+                                      onPressed: () => _copyText(
+                                        context,
+                                        'contact card',
+                                        Formatters.residentShareCard(resident),
+                                      ),
+                                      style: OutlinedButton.styleFrom(
+                                        foregroundColor: Colors.white,
+                                        backgroundColor:
+                                            Colors.white.withValues(alpha: 0.12),
+                                        side: BorderSide(
+                                          color: Colors.white
+                                              .withValues(alpha: 0.6),
+                                        ),
+                                      ),
+                                      icon: const Icon(Icons.badge_rounded),
+                                      label: const Text('Copy Card'),
+                                    ),
+                                    OutlinedButton.icon(
+                                      onPressed: () =>
+                                          AppRoutes.openResidentForm(
+                                        context,
+                                        controller: controller,
+                                        existing: resident,
+                                      ),
+                                      style: OutlinedButton.styleFrom(
+                                        foregroundColor: Colors.white,
+                                        side: BorderSide(
+                                          color: Colors.white
+                                              .withValues(alpha: 0.45),
+                                        ),
+                                      ),
+                                      icon: const Icon(Icons.edit_rounded),
+                                      label: const Text('Edit'),
+                                    ),
+                                  ],
+                                ),
                               ],
                             ),
-                            const SizedBox(height: 4),
-                            Text(
-                              resident.unitLabel,
-                              textAlign: TextAlign.center,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: colors.onSurfaceVariant,
-                                fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        if (isWide)
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  children: [
+                                    contactCard,
+                                    if (emergencyCard != null) ...[
+                                      const SizedBox(height: 14),
+                                      emergencyCard,
+                                    ],
+                                    const SizedBox(height: 14),
+                                    statusCard,
+                                  ],
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 12),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              alignment: WrapAlignment.center,
-                              children: [
-                                _StatusPill(
-                                  label: resident.residencyType,
-                                  bg: colors.secondaryContainer,
-                                  fg: colors.onSecondaryContainer,
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: Column(
+                                  children: [
+                                    householdCard,
+                                    if (notesCard != null) ...[
+                                      const SizedBox(height: 14),
+                                      notesCard,
+                                    ],
+                                  ],
                                 ),
-                                _StatusPill(
-                                  label: resident.role,
-                                  bg: colors.primaryContainer,
-                                  fg: colors.onPrimaryContainer,
-                                ),
-                                _StatusPill(
-                                  label:
-                                      resident.isActive ? 'Active' : 'Inactive',
-                                  bg: resident.isActive
-                                      ? AppTheme.verifiedGreen
-                                          .withValues(alpha: 0.14)
-                                      : colors.surfaceContainerHighest,
-                                  fg: resident.isActive
-                                      ? AppTheme.verifiedGreen
-                                      : colors.onSurfaceVariant,
-                                ),
-                                if (resident.bloodGroup.isNotEmpty)
-                                  _StatusPill(
-                                    label: 'Blood ${resident.bloodGroup}',
-                                    bg: AppTheme.emergencyRed
-                                        .withValues(alpha: 0.12),
-                                    fg: AppTheme.emergencyRed,
-                                  ),
-                              ],
-                            ),
-                            const SizedBox(height: 18),
-                            Wrap(
-                              spacing: 10,
-                              runSpacing: 10,
-                              alignment: WrapAlignment.center,
-                              children: [
-                                FilledButton.icon(
-                                  onPressed: () => _copyText(
-                                    context,
-                                    'phone number',
-                                    resident.phone,
-                                  ),
-                                  icon: const Icon(Icons.copy_outlined),
-                                  label: const Text('Copy Phone'),
-                                ),
-                                FilledButton.tonalIcon(
-                                  onPressed: () => _copyText(
-                                    context,
-                                    'contact card',
-                                    Formatters.residentShareCard(resident),
-                                  ),
-                                  icon: const Icon(Icons.badge_outlined),
-                                  label: const Text('Copy Card'),
-                                ),
-                                OutlinedButton.icon(
-                                  onPressed: () => AppRoutes.openResidentForm(
-                                    context,
-                                    controller: controller,
-                                    existing: resident,
-                                  ),
-                                  icon: const Icon(Icons.edit_outlined),
-                                  label: const Text('Edit'),
-                                ),
-                              ],
-                            ),
+                              ),
+                            ],
+                          )
+                        else ...[
+                          contactCard,
+                          const SizedBox(height: 14),
+                          householdCard,
+                          if (emergencyCard != null) ...[
+                            const SizedBox(height: 14),
+                            emergencyCard,
                           ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    _DetailSection(
-                      title: 'Contact Information',
-                      children: [
-                        _DetailRow(
-                          icon: Icons.phone_outlined,
-                          label: 'Primary Phone',
-                          value: resident.phone,
-                          onCopy: () => _copyText(
-                            context,
-                            'primary phone',
-                            resident.phone,
-                          ),
-                        ),
-                        if (resident.altPhone.isNotEmpty)
-                          _DetailRow(
-                            icon: Icons.phone_in_talk_outlined,
-                            label: 'Alternate / Intercom',
-                            value: resident.altPhone,
-                            onCopy: () => _copyText(
-                              context,
-                              'alternate phone',
-                              resident.altPhone,
+                          if (notesCard != null) ...[
+                            const SizedBox(height: 14),
+                            notesCard,
+                          ],
+                          const SizedBox(height: 14),
+                          statusCard,
+                        ],
+                        const SizedBox(height: 16),
+                        Center(
+                          child: Text(
+                            'Last updated: ${Formatters.fullDate(resident.updatedAt)}',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colors.onSurfaceVariant,
                             ),
                           ),
-                        if (resident.email.isNotEmpty)
-                          _DetailRow(
-                            icon: Icons.email_outlined,
-                            label: 'Email',
-                            value: resident.email,
-                            onCopy: () => _copyText(
-                              context,
-                              'email address',
-                              resident.email,
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    _DetailSection(
-                      title: 'Household & Community Details',
-                      children: [
-                        _DetailRow(
-                          icon: Icons.apartment_outlined,
-                          label: 'Block / Zone',
-                          value: resident.block,
                         ),
-                        _DetailRow(
-                          icon: Icons.door_front_door_outlined,
-                          label: 'Door / Plot Number',
-                          value: resident.doorNumber,
-                        ),
-                        _DetailRow(
-                          icon: Icons.family_restroom_outlined,
-                          label: 'Family Members',
-                          value: '${resident.familyCount}',
-                        ),
-                        if (resident.occupation.isNotEmpty)
-                          _DetailRow(
-                            icon: Icons.work_outline,
-                            label: 'Occupation',
-                            value: resident.occupation,
-                          ),
-                        if (resident.vehicleNumber.isNotEmpty)
-                          _DetailRow(
-                            icon: Icons.directions_car_outlined,
-                            label: 'Vehicle Number',
-                            value: resident.vehicleNumber,
-                            onCopy: () => _copyText(
-                              context,
-                              'vehicle number',
-                              resident.vehicleNumber,
-                            ),
-                          ),
-                      ],
-                    ),
-                    if (resident.emergencyContactName.isNotEmpty ||
-                        resident.emergencyContactPhone.isNotEmpty) ...[
-                      const SizedBox(height: 14),
-                      _DetailSection(
-                        title: 'Emergency Contact',
-                        children: [
-                          if (resident.emergencyContactName.isNotEmpty)
-                            _DetailRow(
-                              icon: Icons.health_and_safety_outlined,
-                              label: 'Contact Person',
-                              value: resident.emergencyContactName,
-                            ),
-                          if (resident.emergencyContactPhone.isNotEmpty)
-                            _DetailRow(
-                              icon: Icons.emergency_outlined,
-                              label: 'Emergency Phone',
-                              value: resident.emergencyContactPhone,
-                              onCopy: () => _copyText(
-                                context,
-                                'emergency phone',
-                                resident.emergencyContactPhone,
+                        const SizedBox(height: 16),
+                        Center(
+                          child: OutlinedButton.icon(
+                            onPressed: () => _confirmDelete(context, resident),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppTheme.emergencyRed,
+                              side: BorderSide(
+                                color: AppTheme.emergencyRed
+                                    .withValues(alpha: 0.45),
                               ),
                             ),
-                        ],
-                      ),
-                    ],
-                    if (resident.notes.isNotEmpty) ...[
-                      const SizedBox(height: 14),
-                      _DetailSection(
-                        title: 'Directory Notes',
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 4),
-                            child: Text(
-                              resident.notes,
-                              style: theme.textTheme.bodyMedium,
-                            ),
+                            icon: const Icon(Icons.delete_outline_rounded),
+                            label: const Text('Delete Resident Record'),
                           ),
-                        ],
-                      ),
-                    ],
-                    const SizedBox(height: 14),
-                    Card(
-                      child: Column(
-                        children: [
-                          SwitchListTile(
-                            title: const Text('Verified directory record'),
-                            subtitle: const Text(
-                              'Mark once phone and door details are confirmed',
-                            ),
-                            value: resident.isVerified,
-                            onChanged: (_) =>
-                                controller.toggleVerified(resident.id),
-                          ),
-                          const Divider(height: 1),
-                          SwitchListTile(
-                            title: const Text('Active resident'),
-                            subtitle: const Text(
-                              'Turn off if household is temporarily away',
-                            ),
-                            value: resident.isActive,
-                            onChanged: (_) =>
-                                controller.toggleActive(resident.id),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Center(
-                      child: Text(
-                        'Last updated: ${Formatters.fullDate(resident.updatedAt)}',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colors.onSurfaceVariant,
                         ),
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    OutlinedButton.icon(
-                      onPressed: () => _confirmDelete(context, resident),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppTheme.emergencyRed,
-                        side: BorderSide(
-                          color: AppTheme.emergencyRed.withValues(alpha: 0.5),
-                        ),
-                      ),
-                      icon: const Icon(Icons.delete_outline),
-                      label: const Text('Delete Resident Record'),
-                    ),
-                  ],
+                      ],
+                    );
+                  },
                 ),
               ),
             ),
@@ -423,30 +516,88 @@ class ResidentDetailScreen extends StatelessWidget {
   }
 }
 
-class _DetailSection extends StatelessWidget {
-  const _DetailSection({required this.title, required this.children});
+class _HeaderPill extends StatelessWidget {
+  const _HeaderPill({required this.label});
 
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.18),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          color: Colors.white,
+        ),
+      ),
+    );
+  }
+}
+
+class _DetailSection extends StatelessWidget {
+  const _DetailSection({
+    required this.icon,
+    required this.title,
+    required this.children,
+    this.iconColor,
+  });
+
+  final IconData icon;
+  final Color? iconColor;
   final String title;
   final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
-            ),
-            const SizedBox(height: 10),
-            ...children,
-          ],
-        ),
+    final colors = Theme.of(context).colorScheme;
+    final tint = iconColor ?? colors.primary;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppTheme.cardBorderColor(context)),
+        boxShadow: AppTheme.softShadow(context),
+      ),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: tint.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Icon(icon, size: 17, color: tint),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  title,
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          const Divider(height: 1),
+          const SizedBox(height: 8),
+          ...children,
+        ],
       ),
     );
   }
@@ -471,7 +622,7 @@ class _DetailRow extends StatelessWidget {
     final colors = theme.colorScheme;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: 7),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -491,7 +642,7 @@ class _DetailRow extends StatelessWidget {
                 Text(
                   value,
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ],
@@ -502,40 +653,13 @@ class _DetailRow extends StatelessWidget {
               tooltip: 'Copy $label',
               visualDensity: VisualDensity.compact,
               onPressed: onCopy,
-              icon: const Icon(Icons.copy_outlined, size: 18),
+              icon: Icon(
+                Icons.copy_rounded,
+                size: 18,
+                color: colors.primary,
+              ),
             ),
         ],
-      ),
-    );
-  }
-}
-
-class _StatusPill extends StatelessWidget {
-  const _StatusPill({
-    required this.label,
-    required this.bg,
-    required this.fg,
-  });
-
-  final String label;
-  final Color bg;
-  final Color fg;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-          color: fg,
-        ),
       ),
     );
   }

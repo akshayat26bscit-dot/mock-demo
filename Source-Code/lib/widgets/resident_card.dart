@@ -24,173 +24,243 @@ class ResidentCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final avatarBg = resident.isActive
-        ? colors.primaryContainer
-        : colors.surfaceContainerHighest;
-    final avatarFg = resident.isActive
-        ? colors.onPrimaryContainer
-        : colors.onSurfaceVariant;
+    final avatarSize = compact ? 42.0 : 48.0;
 
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: EdgeInsets.all(compact ? 12 : 14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  CircleAvatar(
-                    radius: compact ? 20 : 23,
-                    backgroundColor: avatarBg,
-                    foregroundColor: avatarFg,
-                    child: Text(
-                      Formatters.initials(resident.fullName),
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppTheme.cardBorderColor(context)),
+        boxShadow: AppTheme.softShadow(context),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(18),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: EdgeInsets.all(compact ? 12 : 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Stack(
+                      clipBehavior: Clip.none,
                       children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                resident.fullName,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
+                        Container(
+                          width: avatarSize,
+                          height: avatarSize,
+                          decoration: BoxDecoration(
+                            gradient: resident.isActive
+                                ? AppTheme.avatarGradient
+                                : null,
+                            color: resident.isActive
+                                ? null
+                                : colors.surfaceContainerHighest,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            Formatters.initials(resident.fullName),
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: compact ? 14 : 16,
+                              color: resident.isActive
+                                  ? Colors.white
+                                  : colors.onSurfaceVariant,
                             ),
-                            if (resident.isVerified) ...[
-                              const SizedBox(width: 4),
-                              const Icon(
-                                Icons.verified,
-                                size: 17,
-                                color: AppTheme.verifiedGreen,
-                              ),
-                            ],
-                          ],
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          '${resident.shortBlock} · Door ${resident.doorNumber}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: colors.onSurfaceVariant,
-                            fontWeight: FontWeight.w600,
                           ),
                         ),
-                        const SizedBox(height: 4),
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.phone_outlined,
-                              size: 14,
-                              color: colors.primary,
-                            ),
-                            const SizedBox(width: 5),
-                            Expanded(
-                              child: Text(
-                                resident.phone,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                ),
+                        Positioned(
+                          right: -2,
+                          bottom: -2,
+                          child: Container(
+                            width: 12,
+                            height: 12,
+                            decoration: BoxDecoration(
+                              color: resident.isActive
+                                  ? AppTheme.verifiedGreen
+                                  : colors.outline,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: colors.surface,
+                                width: 2,
                               ),
                             ),
-                          ],
+                          ),
                         ),
                       ],
                     ),
-                  ),
-                  IconButton(
-                    tooltip: resident.isFavorite
-                        ? 'Remove from favorites'
-                        : 'Save to favorites',
-                    onPressed: onToggleFavorite,
-                    visualDensity: VisualDensity.compact,
-                    icon: Icon(
-                      resident.isFavorite ? Icons.star : Icons.star_outline,
-                      color: resident.isFavorite
-                          ? AppTheme.hillAccent
-                          : colors.onSurfaceVariant,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  resident.fullName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              if (resident.isVerified) ...[
+                                const SizedBox(width: 4),
+                                const Icon(
+                                  Icons.verified_rounded,
+                                  size: 18,
+                                  color: AppTheme.verifiedGreen,
+                                ),
+                              ],
+                            ],
+                          ),
+                          const SizedBox(height: 2),
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.apartment_rounded,
+                                size: 13,
+                                color: colors.onSurfaceVariant,
+                              ),
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: Text(
+                                  '${resident.shortBlock} · Door ${resident.doorNumber}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: colors.onSurfaceVariant,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.phone_rounded,
+                                size: 14,
+                                color: colors.primary,
+                              ),
+                              const SizedBox(width: 5),
+                              Expanded(
+                                child: Text(
+                                  resident.phone,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: colors.onSurface,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
-              ),
-              if (!compact) ...[
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    _TagChip(
-                      label: resident.residencyType,
-                      color: colors.secondaryContainer,
-                      textColor: colors.onSecondaryContainer,
+                    IconButton(
+                      tooltip: resident.isFavorite
+                          ? 'Remove from favorites'
+                          : 'Save to favorites',
+                      onPressed: onToggleFavorite,
+                      visualDensity: VisualDensity.compact,
+                      icon: Icon(
+                        resident.isFavorite
+                            ? Icons.star_rounded
+                            : Icons.star_outline_rounded,
+                        color: resident.isFavorite
+                            ? AppTheme.pinnedAmber
+                            : colors.onSurfaceVariant,
+                      ),
                     ),
-                    if (resident.role != 'Resident')
+                  ],
+                ),
+                if (!compact) ...[
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
                       _TagChip(
-                        label: resident.role,
+                        label: resident.residencyType,
                         color: colors.primaryContainer,
                         textColor: colors.onPrimaryContainer,
                       ),
-                    if (resident.bloodGroup.isNotEmpty)
-                      _TagChip(
-                        label: resident.bloodGroup,
-                        color: AppTheme.emergencyRed.withValues(alpha: 0.12),
-                        textColor: AppTheme.emergencyRed,
-                      ),
-                    if (!resident.isActive)
-                      _TagChip(
-                        label: 'Inactive',
-                        color: colors.surfaceContainerHighest,
-                        textColor: colors.onSurfaceVariant,
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
+                      if (resident.role != 'Resident')
+                        _TagChip(
+                          label: resident.role,
+                          color: colors.secondaryContainer,
+                          textColor: colors.onSecondaryContainer,
+                        ),
+                      if (resident.bloodGroup.isNotEmpty)
+                        _TagChip(
+                          label: resident.bloodGroup,
+                          color: AppTheme.emergencyRed.withValues(alpha: 0.1),
+                          textColor: AppTheme.emergencyRed,
+                        ),
+                      if (!resident.isActive)
+                        _TagChip(
+                          label: 'Inactive',
+                          color: colors.surfaceContainerHighest,
+                          textColor: colors.onSurfaceVariant,
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  const Divider(height: 1),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Icon(
                         resident.occupation.isNotEmpty
-                            ? resident.occupation
-                            : 'Updated ${Formatters.relativeDate(resident.updatedAt)}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: colors.onSurfaceVariant,
+                            ? Icons.work_outline_rounded
+                            : Icons.schedule_rounded,
+                        size: 13,
+                        color: colors.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 5),
+                      Expanded(
+                        child: Text(
+                          resident.occupation.isNotEmpty
+                              ? resident.occupation
+                              : 'Updated ${Formatters.relativeDate(resident.updatedAt)}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
                         ),
                       ),
-                    ),
-                    TextButton.icon(
-                      onPressed: onCopyPhone,
-                      style: TextButton.styleFrom(
-                        visualDensity: VisualDensity.compact,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
+                      FilledButton.tonalIcon(
+                        onPressed: onCopyPhone,
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 32),
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          visualDensity: VisualDensity.compact,
+                          textStyle: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
+                        icon: const Icon(Icons.copy_rounded, size: 14),
+                        label: const Text('Copy'),
                       ),
-                      icon: const Icon(Icons.copy_outlined, size: 15),
-                      label: const Text('Copy'),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

@@ -1,10 +1,12 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../core/app_constants.dart';
+import '../models/resident.dart';
 import '../providers/community_controller.dart';
 import '../routes/app_routes.dart';
 import '../theme/app_theme.dart';
+import '../widgets/brand_logo.dart';
 import '../widgets/resident_card.dart';
 import '../widgets/stat_card.dart';
 
@@ -43,28 +45,42 @@ class DashboardScreen extends StatelessWidget {
               const BoxConstraints(maxWidth: AppConstants.maxContentWidth),
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final isWide = constraints.maxWidth >= 640;
+              final isTablet = constraints.maxWidth >= 640;
+              final isDesktop = constraints.maxWidth >= 960;
+
               return ListView(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+                padding: EdgeInsets.fromLTRB(
+                  isDesktop ? 28 : 16,
+                  isDesktop ? 22 : 16,
+                  isDesktop ? 28 : 16,
+                  32,
+                ),
                 children: [
                   Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
+                      if (!isDesktop) ...[
+                        const BrandLogo(size: 42),
+                        const SizedBox(width: 12),
+                      ],
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               AppConstants.appName,
-                              style: theme.textTheme.headlineSmall?.copyWith(
-                                fontWeight: FontWeight.w800,
-                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: (isDesktop
+                                      ? theme.textTheme.headlineMedium
+                                      : theme.textTheme.headlineSmall)
+                                  ?.copyWith(fontWeight: FontWeight.w800),
                             ),
                             const SizedBox(height: 2),
                             Row(
                               children: [
                                 Icon(
-                                  Icons.location_on_outlined,
+                                  Icons.location_on_rounded,
                                   size: 15,
                                   color: colors.primary,
                                 ),
@@ -85,29 +101,33 @@ class DashboardScreen extends StatelessWidget {
                           ],
                         ),
                       ),
+                      const SizedBox(width: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
+                          horizontal: 11,
                           vertical: 6,
                         ),
                         decoration: BoxDecoration(
                           color: colors.primaryContainer,
                           borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: colors.primary.withValues(alpha: 0.2),
+                          ),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Icon(
-                              Icons.offline_pin_outlined,
+                              Icons.offline_pin_rounded,
                               size: 15,
-                              color: colors.onPrimaryContainer,
+                              color: colors.primary,
                             ),
-                            const SizedBox(width: 4),
+                            const SizedBox(width: 5),
                             Text(
                               'Offline Ready',
                               style: theme.textTheme.labelSmall?.copyWith(
                                 color: colors.onPrimaryContainer,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w800,
                               ),
                             ),
                           ],
@@ -115,109 +135,35 @@ class DashboardScreen extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 18),
-                  Container(
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          colors.primary,
-                          Color.lerp(colors.primary, AppTheme.hillAccent, 0.35) ??
-                              colors.tertiary,
-                        ],
-                      ),
-                      borderRadius: BorderRadius.circular(24),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'SENJERIMALAI DIRECTORY HUB',
-                          style: TextStyle(
-                            color: Colors.white70,
-                            fontSize: 11,
-                            letterSpacing: 1.0,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        const Text(
-                          'Maintain, organize, and find community records effortlessly',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 21,
-                            height: 1.25,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          '${controller.totalHouseholds} households · '
-                          '${controller.totalPeopleCount} total family members across '
-                          '${controller.availableBlocks.length} blocks',
-                          style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        Wrap(
-                          spacing: 10,
-                          runSpacing: 10,
-                          children: [
-                            FilledButton.icon(
-                              onPressed: onOpenDirectory,
-                              style: FilledButton.styleFrom(
-                                backgroundColor: Colors.white,
-                                foregroundColor: colors.primary,
-                              ),
-                              icon: const Icon(Icons.search),
-                              label: const Text('Open Directory'),
-                            ),
-                            OutlinedButton.icon(
-                              onPressed: () => AppRoutes.openResidentForm(
-                                context,
-                                controller: controller,
-                              ),
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: Colors.white,
-                                side: const BorderSide(color: Colors.white70),
-                              ),
-                              icon: const Icon(Icons.person_add_outlined),
-                              label: const Text('Add Resident'),
-                            ),
-                            OutlinedButton.icon(
-                              onPressed: onOpenContacts,
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: Colors.white,
-                                side: const BorderSide(color: Colors.white54),
-                              ),
-                              icon: const Icon(Icons.emergency_outlined),
-                              label: const Text('Emergency'),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
                   const SizedBox(height: 20),
+                  _HeroBanner(
+                    households: controller.totalHouseholds,
+                    totalMembers: controller.totalPeopleCount,
+                    blockCount: controller.availableBlocks.length,
+                    isWide: isTablet,
+                    onOpenDirectory: onOpenDirectory,
+                    onAddResident: () => AppRoutes.openResidentForm(
+                      context,
+                      controller: controller,
+                    ),
+                    onOpenContacts: onOpenContacts,
+                  ),
+                  const SizedBox(height: 22),
                   GridView(
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
                     gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: isWide ? 4 : 2,
+                      crossAxisCount: isTablet ? 4 : 2,
                       mainAxisSpacing: 12,
                       crossAxisSpacing: 12,
-                      mainAxisExtent: 152,
+                      mainAxisExtent: 162,
                     ),
                     children: [
                       StatCard(
-                        icon: Icons.people_outline,
+                        icon: Icons.people_rounded,
                         label: 'Residents',
                         value: '${controller.totalResidents}',
+                        accentColor: colors.primary,
                         subtitle: '${controller.activeCount} active',
                         onTap: () {
                           controller.clearFilters();
@@ -225,7 +171,7 @@ class DashboardScreen extends StatelessWidget {
                         },
                       ),
                       StatCard(
-                        icon: Icons.verified_outlined,
+                        icon: Icons.verified_rounded,
                         label: 'Verified',
                         value: '${controller.verifiedCount}',
                         accentColor: AppTheme.verifiedGreen,
@@ -238,10 +184,10 @@ class DashboardScreen extends StatelessWidget {
                         },
                       ),
                       StatCard(
-                        icon: Icons.groups_outlined,
+                        icon: Icons.groups_rounded,
                         label: 'Committee',
                         value: '${controller.committeeCount}',
-                        accentColor: AppTheme.hillAccent,
+                        accentColor: AppTheme.oceanBlue,
                         subtitle:
                             '${controller.ownerCount} owners · ${controller.tenantCount} tenants',
                         onTap: () {
@@ -251,7 +197,7 @@ class DashboardScreen extends StatelessWidget {
                         },
                       ),
                       StatCard(
-                        icon: Icons.contact_phone_outlined,
+                        icon: Icons.emergency_rounded,
                         label: 'Emergency',
                         value: '${controller.emergencyContactCount}',
                         accentColor: AppTheme.emergencyRed,
@@ -260,8 +206,9 @@ class DashboardScreen extends StatelessWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 26),
                   _SectionHeader(
+                    icon: Icons.apartment_rounded,
                     title: 'Browse by Block / Zone',
                     actionLabel: 'View all',
                     onAction: () {
@@ -269,160 +216,106 @@ class DashboardScreen extends StatelessWidget {
                       onOpenDirectory();
                     },
                   ),
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    height: 102,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: controller.availableBlocks.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 10),
-                      itemBuilder: (context, index) {
-                        final block = controller.availableBlocks[index];
-                        final count = blockCounts[block] ?? 0;
-                        final parts = block.split(' - ');
-                        final shortTitle = parts.first;
-                        final zoneName = parts.length > 1 ? parts[1] : block;
-                        return SizedBox(
-                          width: 158,
-                          child: Card(
-                            clipBehavior: Clip.antiAlias,
-                            child: InkWell(
+                  const SizedBox(height: 12),
+                  if (isDesktop)
+                    Row(
+                      children: List<Widget>.generate(
+                        controller.availableBlocks.length,
+                        (index) {
+                          final block = controller.availableBlocks[index];
+                          return Expanded(
+                            child: Padding(
+                              padding: EdgeInsets.only(
+                                right: index ==
+                                        controller.availableBlocks.length - 1
+                                    ? 0
+                                    : 12,
+                              ),
+                              child: _BlockTile(
+                                block: block,
+                                count: blockCounts[block] ?? 0,
+                                onTap: () {
+                                  controller.clearFilters();
+                                  controller.filterByBlock(block);
+                                  onOpenDirectory();
+                                },
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    )
+                  else
+                    SizedBox(
+                      height: 112,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: controller.availableBlocks.length,
+                        separatorBuilder: (_, _) => const SizedBox(width: 10),
+                        itemBuilder: (context, index) {
+                          final block = controller.availableBlocks[index];
+                          return SizedBox(
+                            width: 164,
+                            child: _BlockTile(
+                              block: block,
+                              count: blockCounts[block] ?? 0,
                               onTap: () {
                                 controller.clearFilters();
                                 controller.filterByBlock(block);
                                 onOpenDirectory();
                               },
-                              child: Padding(
-                                padding: const EdgeInsets.all(12),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Icon(
-                                          Icons.apartment_outlined,
-                                          size: 16,
-                                          color: colors.primary,
-                                        ),
-                                        const SizedBox(width: 6),
-                                        Expanded(
-                                          child: Text(
-                                            shortTitle,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: theme.textTheme.labelLarge
-                                                ?.copyWith(
-                                              fontWeight: FontWeight.w800,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    Text(
-                                      zoneName,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style:
-                                          theme.textTheme.bodySmall?.copyWith(
-                                        color: colors.onSurfaceVariant,
-                                      ),
-                                    ),
-                                    Text(
-                                      '$count ${count == 1 ? 'record' : 'records'}',
-                                      style:
-                                          theme.textTheme.labelSmall?.copyWith(
-                                        color: colors.primary,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
                             ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                  if (favorites.isNotEmpty) ...[
-                    const SizedBox(height: 24),
-                    _SectionHeader(
-                      title: 'Pinned Contacts',
-                      actionLabel: 'Favorites (${favorites.length})',
-                      onAction: () {
-                        controller.clearFilters();
-                        controller.toggleFavoritesFilter();
-                        onOpenDirectory();
-                      },
-                    ),
-                    const SizedBox(height: 10),
-                    ...favorites.take(3).map(
-                          (resident) => Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: ResidentCard(
-                              resident: resident,
-                              compact: true,
-                              onTap: () => AppRoutes.openResidentDetail(
-                                context,
-                                controller: controller,
-                                residentId: resident.id,
-                              ),
-                              onToggleFavorite: () =>
-                                  controller.toggleFavorite(resident.id),
-                              onCopyPhone: () => _copyPhone(
-                                context,
-                                resident.fullName,
-                                resident.phone,
-                              ),
-                            ),
-                          ),
-                        ),
-                  ],
-                  const SizedBox(height: 20),
-                  _SectionHeader(
-                    title: 'Recently Updated',
-                    actionLabel: 'Directory',
-                    onAction: () {
-                      controller.clearFilters();
-                      onOpenDirectory();
-                    },
-                  ),
-                  const SizedBox(height: 10),
-                  if (recent.isEmpty)
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(20),
-                        child: Text(
-                          'No directory entries yet. Tap "Add Resident" to get started.',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: colors.onSurfaceVariant,
-                          ),
-                        ),
+                          );
+                        },
                       ),
-                    )
-                  else
-                    ...recent.take(4).map(
-                          (resident) => Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: ResidentCard(
-                              resident: resident,
-                              onTap: () => AppRoutes.openResidentDetail(
-                                context,
-                                controller: controller,
-                                residentId: resident.id,
-                              ),
-                              onToggleFavorite: () =>
-                                  controller.toggleFavorite(resident.id),
-                              onCopyPhone: () => _copyPhone(
-                                context,
-                                resident.fullName,
-                                resident.phone,
-                              ),
-                            ),
+                    ),
+                  const SizedBox(height: 26),
+                  if (isDesktop)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          flex: 3,
+                          child: _RecentSection(
+                            controller: controller,
+                            recent: recent,
+                            onOpenDirectory: onOpenDirectory,
+                            onCopyPhone: (name, phone) =>
+                                _copyPhone(context, name, phone),
                           ),
                         ),
+                        const SizedBox(width: 20),
+                        Expanded(
+                          flex: 2,
+                          child: _PinnedSection(
+                            controller: controller,
+                            favorites: favorites,
+                            onOpenDirectory: onOpenDirectory,
+                            onCopyPhone: (name, phone) =>
+                                _copyPhone(context, name, phone),
+                          ),
+                        ),
+                      ],
+                    )
+                  else ...[
+                    if (favorites.isNotEmpty) ...[
+                      _PinnedSection(
+                        controller: controller,
+                        favorites: favorites,
+                        onOpenDirectory: onOpenDirectory,
+                        onCopyPhone: (name, phone) =>
+                            _copyPhone(context, name, phone),
+                      ),
+                      const SizedBox(height: 22),
+                    ],
+                    _RecentSection(
+                      controller: controller,
+                      recent: recent,
+                      onOpenDirectory: onOpenDirectory,
+                      onCopyPhone: (name, phone) =>
+                          _copyPhone(context, name, phone),
+                    ),
+                  ],
                 ],
               );
             },
@@ -433,21 +326,431 @@ class DashboardScreen extends StatelessWidget {
   }
 }
 
+class _HeroBanner extends StatelessWidget {
+  const _HeroBanner({
+    required this.households,
+    required this.totalMembers,
+    required this.blockCount,
+    required this.isWide,
+    required this.onOpenDirectory,
+    required this.onAddResident,
+    required this.onOpenContacts,
+  });
+
+  final int households;
+  final int totalMembers;
+  final int blockCount;
+  final bool isWide;
+  final VoidCallback onOpenDirectory;
+  final VoidCallback onAddResident;
+  final VoidCallback onOpenContacts;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        gradient: AppTheme.heroGradient(context),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: const <BoxShadow>[
+          BoxShadow(
+            color: Color(0x281565C0),
+            blurRadius: 22,
+            offset: Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            right: -40,
+            top: -50,
+            child: Container(
+              width: 180,
+              height: 180,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white.withValues(alpha: 0.08),
+              ),
+            ),
+          ),
+          Positioned(
+            right: 40,
+            bottom: -70,
+            child: Container(
+              width: 150,
+              height: 150,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white.withValues(alpha: 0.06),
+              ),
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.all(isWide ? 28 : 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.25),
+                    ),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.verified_user_rounded,
+                        size: 13,
+                        color: Colors.white,
+                      ),
+                      SizedBox(width: 5),
+                      Text(
+                        'SENJERIMALAI DIRECTORY HUB',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 10.5,
+                          letterSpacing: 0.9,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Organize, update, and retrieve community records in seconds',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: isWide ? 26 : 21,
+                    height: 1.22,
+                    letterSpacing: -0.3,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  '$households households  ·  $totalMembers family members  ·  $blockCount blocks & zones',
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.86),
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    FilledButton.icon(
+                      onPressed: onOpenDirectory,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: AppTheme.royalBlue,
+                      ),
+                      icon: const Icon(Icons.search_rounded),
+                      label: const Text('Open Directory'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: onAddResident,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        backgroundColor: Colors.white.withValues(alpha: 0.12),
+                        side: BorderSide(
+                          color: Colors.white.withValues(alpha: 0.65),
+                        ),
+                      ),
+                      icon: const Icon(Icons.person_add_rounded),
+                      label: const Text('Add Resident'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: onOpenContacts,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        side: BorderSide(
+                          color: Colors.white.withValues(alpha: 0.45),
+                        ),
+                      ),
+                      icon: const Icon(Icons.emergency_rounded),
+                      label: const Text('Emergency'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BlockTile extends StatelessWidget {
+  const _BlockTile({
+    required this.block,
+    required this.count,
+    required this.onTap,
+  });
+
+  final String block;
+  final int count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final parts = block.split(' - ');
+    final shortTitle = parts.first;
+    final zoneName = parts.length > 1 ? parts[1] : block;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppTheme.cardBorderColor(context)),
+        boxShadow: AppTheme.softShadow(context),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                height: 4,
+                decoration: const BoxDecoration(
+                  gradient: AppTheme.avatarGradient,
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.apartment_rounded,
+                          size: 16,
+                          color: colors.primary,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            shortTitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      zoneName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colors.primaryContainer,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        '$count ${count == 1 ? 'record' : 'records'}',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: colors.onPrimaryContainer,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PinnedSection extends StatelessWidget {
+  const _PinnedSection({
+    required this.controller,
+    required this.favorites,
+    required this.onOpenDirectory,
+    required this.onCopyPhone,
+  });
+
+  final CommunityController controller;
+  final List<Resident> favorites;
+  final VoidCallback onOpenDirectory;
+  final void Function(String name, String phone) onCopyPhone;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _SectionHeader(
+          icon: Icons.star_rounded,
+          iconColor: AppTheme.pinnedAmber,
+          title: 'Pinned Contacts',
+          actionLabel: 'Favorites (${favorites.length})',
+          onAction: () {
+            controller.clearFilters();
+            controller.toggleFavoritesFilter();
+            onOpenDirectory();
+          },
+        ),
+        const SizedBox(height: 10),
+        if (favorites.isEmpty)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Text(
+                'Star key residents to pin them here for quick access.',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            ),
+          )
+        else
+          ...favorites.take(3).map(
+                (resident) => Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: ResidentCard(
+                    resident: resident,
+                    compact: true,
+                    onTap: () => AppRoutes.openResidentDetail(
+                      context,
+                      controller: controller,
+                      residentId: resident.id,
+                    ),
+                    onToggleFavorite: () =>
+                        controller.toggleFavorite(resident.id),
+                    onCopyPhone: () =>
+                        onCopyPhone(resident.fullName, resident.phone),
+                  ),
+                ),
+              ),
+      ],
+    );
+  }
+}
+
+class _RecentSection extends StatelessWidget {
+  const _RecentSection({
+    required this.controller,
+    required this.recent,
+    required this.onOpenDirectory,
+    required this.onCopyPhone,
+  });
+
+  final CommunityController controller;
+  final List<Resident> recent;
+  final VoidCallback onOpenDirectory;
+  final void Function(String name, String phone) onCopyPhone;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _SectionHeader(
+          icon: Icons.history_rounded,
+          title: 'Recently Updated',
+          actionLabel: 'Directory',
+          onAction: () {
+            controller.clearFilters();
+            onOpenDirectory();
+          },
+        ),
+        const SizedBox(height: 10),
+        if (recent.isEmpty)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Text(
+                'No directory entries yet. Tap "Add Resident" to get started.',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            ),
+          )
+        else
+          ...recent.take(4).map(
+                (resident) => Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: ResidentCard(
+                    resident: resident,
+                    onTap: () => AppRoutes.openResidentDetail(
+                      context,
+                      controller: controller,
+                      residentId: resident.id,
+                    ),
+                    onToggleFavorite: () =>
+                        controller.toggleFavorite(resident.id),
+                    onCopyPhone: () =>
+                        onCopyPhone(resident.fullName, resident.phone),
+                  ),
+                ),
+              ),
+      ],
+    );
+  }
+}
+
 class _SectionHeader extends StatelessWidget {
   const _SectionHeader({
+    required this.icon,
     required this.title,
+    this.iconColor,
     this.actionLabel,
     this.onAction,
   });
 
+  final IconData icon;
+  final Color? iconColor;
   final String title;
   final String? actionLabel;
   final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Row(
       children: [
+        Icon(icon, size: 20, color: iconColor ?? colors.primary),
+        const SizedBox(width: 8),
         Expanded(
           child: Text(
             title,

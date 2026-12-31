@@ -1,9 +1,12 @@
+import 'package:material_ui/material_ui.dart';
+
 abstract final class AppConstants {
   static const String appName = 'Connecta-Community';
   static const String appShortName = 'Connecta';
   static const String communityName = 'Senjerimalai Residential Community';
   static const String location = 'Coimbatore - Senjerimalai';
-  static const String locationDetail = 'Senjerimalai, Sulur Taluk, Coimbatore, Tamil Nadu - 641671';
+  static const String locationDetail =
+      'Senjerimalai, Sulur Taluk, Coimbatore, Tamil Nadu - 641671';
   static const String officeHours = 'Mon - Sat, 9:00 AM - 6:00 PM';
   static const String officeEmail = 'office@connecta-senjerimalai.example';
   static const String officePhone = '0422 200 0100';
@@ -59,5 +62,6 @@ abstract final class AppConstants {
   ];
 
   static const double tabletBreakpoint = 720;
-  static const double maxContentWidth = 1040;
+  static const double desktopBreakpoint = 1080;
+  static const double maxContentWidth = 1240;
 }

@@ -1,5 +1,5 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../core/app_constants.dart';
 import '../models/community_contact.dart';
@@ -128,115 +128,167 @@ class _ContactsScreenState extends State<ContactsScreen> {
                 constraints: const BoxConstraints(
                   maxWidth: AppConstants.maxContentWidth,
                 ),
-                child: Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 10,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppTheme.emergencyRed.withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: AppTheme.emergencyRed.withValues(alpha: 0.25),
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.info_outline,
-                              size: 18,
-                              color: AppTheme.emergencyRed,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final useGrid = constraints.maxWidth >= 780;
+                    final hPad = useGrid ? 24.0 : 16.0;
+
+                    return Column(
+                      children: [
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(hPad, 12, hPad, 10),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 11,
                             ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                'Local service entries use sample placeholder numbers. Update them with live Senjerimalai contacts anytime.',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodySmall
-                                    ?.copyWith(color: colors.onSurface),
+                            decoration: BoxDecoration(
+                              color: colors.primaryContainer
+                                  .withValues(alpha: 0.48),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: colors.primary.withValues(alpha: 0.2),
                               ),
                             ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-                      child: TextField(
-                        controller: _searchController,
-                        onChanged: (_) => setState(() {}),
-                        decoration: InputDecoration(
-                          hintText:
-                              'Search gate security, clinic, plumber, EB...',
-                          prefixIcon: const Icon(Icons.search),
-                          suffixIcon: _searchController.text.isEmpty
-                              ? null
-                              : IconButton(
-                                  tooltip: 'Clear search',
-                                  onPressed: () {
-                                    _searchController.clear();
-                                    setState(() {});
-                                  },
-                                  icon: const Icon(Icons.close),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.info_rounded,
+                                  size: 18,
+                                  color: colors.primary,
                                 ),
-                        ),
-                      ),
-                    ),
-                    SizedBox(
-                      height: 42,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        itemCount: categories.length,
-                        separatorBuilder: (_, _) => const SizedBox(width: 8),
-                        itemBuilder: (context, index) {
-                          final cat = categories[index];
-                          return ChoiceChip(
-                            label: Text(cat),
-                            selected: _selectedCategory == cat,
-                            onSelected: (_) =>
-                                setState(() => _selectedCategory = cat),
-                          );
-                        },
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Expanded(
-                      child: contacts.isEmpty
-                          ? EmptyState(
-                              icon: Icons.contact_phone_outlined,
-                              title: 'No matching contacts',
-                              message:
-                                  'Try another category or add a new local service contact.',
-                              actionLabel: 'Reset filter',
-                              onAction: () {
-                                _searchController.clear();
-                                setState(() => _selectedCategory = 'All');
-                              },
-                            )
-                          : ListView.separated(
-                              padding:
-                                  const EdgeInsets.fromLTRB(16, 6, 16, 92),
-                              itemCount: contacts.length,
-                              separatorBuilder: (_, _) =>
-                                  const SizedBox(height: 10),
-                              itemBuilder: (context, index) {
-                                final contact = contacts[index];
-                                return ContactCard(
-                                  contact: contact,
-                                  onCopyPhone: () => _copyPhone(contact),
-                                  onEdit: () => _editContact(contact),
-                                  onDelete: () => _deleteContact(contact),
-                                );
-                              },
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    'Local service entries use sample placeholder numbers. Update them with live Senjerimalai contacts anytime.',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall
+                                        ?.copyWith(color: colors.onSurface),
+                                  ),
+                                ),
+                              ],
                             ),
-                    ),
-                  ],
+                          ),
+                        ),
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(hPad, 0, hPad, 10),
+                          child: Container(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(14),
+                              boxShadow: AppTheme.softShadow(context),
+                            ),
+                            child: TextField(
+                              controller: _searchController,
+                              onChanged: (_) => setState(() {}),
+                              decoration: InputDecoration(
+                                hintText:
+                                    'Search gate security, clinic, plumber, EB...',
+                                prefixIcon: Icon(
+                                  Icons.search_rounded,
+                                  color: colors.primary,
+                                ),
+                                suffixIcon: _searchController.text.isEmpty
+                                    ? null
+                                    : IconButton(
+                                        tooltip: 'Clear search',
+                                        onPressed: () {
+                                          _searchController.clear();
+                                          setState(() {});
+                                        },
+                                        icon: const Icon(Icons.close_rounded),
+                                      ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        SizedBox(
+                          height: 44,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            padding: EdgeInsets.symmetric(horizontal: hPad),
+                            itemCount: categories.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(width: 8),
+                            itemBuilder: (context, index) {
+                              final cat = categories[index];
+                              return ChoiceChip(
+                                label: Text(cat),
+                                selected: _selectedCategory == cat,
+                                onSelected: (_) =>
+                                    setState(() => _selectedCategory = cat),
+                              );
+                            },
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Expanded(
+                          child: contacts.isEmpty
+                              ? EmptyState(
+                                  icon: Icons.contact_phone_rounded,
+                                  title: 'No matching contacts',
+                                  message:
+                                      'Try another category or add a new local service contact.',
+                                  actionLabel: 'Reset filter',
+                                  onAction: () {
+                                    _searchController.clear();
+                                    setState(() => _selectedCategory = 'All');
+                                  },
+                                )
+                              : useGrid
+                                  ? GridView.builder(
+                                      padding: EdgeInsets.fromLTRB(
+                                        hPad,
+                                        4,
+                                        hPad,
+                                        96,
+                                      ),
+                                      gridDelegate:
+                                          const SliverGridDelegateWithFixedCrossAxisCount(
+                                        crossAxisCount: 2,
+                                        mainAxisSpacing: 12,
+                                        crossAxisSpacing: 12,
+                                        mainAxisExtent: 224,
+                                      ),
+                                      itemCount: contacts.length,
+                                      itemBuilder: (context, index) {
+                                        final contact = contacts[index];
+                                        return ContactCard(
+                                          contact: contact,
+                                          onCopyPhone: () =>
+                                              _copyPhone(contact),
+                                          onEdit: () => _editContact(contact),
+                                          onDelete: () =>
+                                              _deleteContact(contact),
+                                        );
+                                      },
+                                    )
+                                  : ListView.separated(
+                                      padding: EdgeInsets.fromLTRB(
+                                        hPad,
+                                        4,
+                                        hPad,
+                                        96,
+                                      ),
+                                      itemCount: contacts.length,
+                                      separatorBuilder: (_, _) =>
+                                          const SizedBox(height: 10),
+                                      itemBuilder: (context, index) {
+                                        final contact = contacts[index];
+                                        return ContactCard(
+                                          contact: contact,
+                                          onCopyPhone: () =>
+                                              _copyPhone(contact),
+                                          onEdit: () => _editContact(contact),
+                                          onDelete: () =>
+                                              _deleteContact(contact),
+                                        );
+                                      },
+                                    ),
+                        ),
+                      ],
+                    );
+                  },
                 ),
               ),
             ),

@@ -1,9 +1,10 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../core/app_constants.dart';
 import '../models/resident.dart';
 import '../providers/community_controller.dart';
+import '../theme/app_theme.dart';
 import '../utils/validators.dart';
 
 class ResidentFormScreen extends StatefulWidget {
@@ -171,7 +172,7 @@ class _ResidentFormScreenState extends State<ResidentFormScreen> {
         actions: [
           TextButton.icon(
             onPressed: _saving ? null : _submit,
-            icon: const Icon(Icons.save_outlined),
+            icon: const Icon(Icons.save_rounded),
             label: const Text('Save'),
           ),
           const SizedBox(width: 6),
@@ -180,13 +181,67 @@ class _ResidentFormScreenState extends State<ResidentFormScreen> {
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
+            constraints: const BoxConstraints(maxWidth: 820),
             child: Form(
               key: _formKey,
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 36),
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 36),
                 children: [
+                  Container(
+                    padding: const EdgeInsets.all(18),
+                    decoration: BoxDecoration(
+                      gradient: AppTheme.heroGradient(context),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 46,
+                          height: 46,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.2),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Icon(
+                            _isEditing
+                                ? Icons.edit_note_rounded
+                                : Icons.person_add_alt_1_rounded,
+                            color: Colors.white,
+                            size: 26,
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _isEditing
+                                    ? 'Updating Directory Entry'
+                                    : 'New Community Resident',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Fields marked with * are required for ${AppConstants.location}.',
+                                style: TextStyle(
+                                  color: Colors.white.withValues(alpha: 0.85),
+                                  fontSize: 12.5,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
                   _FormSectionCard(
+                    icon: Icons.person_rounded,
                     title: 'Basic Information',
                     children: [
                       TextFormField(
@@ -195,34 +250,35 @@ class _ResidentFormScreenState extends State<ResidentFormScreen> {
                         textInputAction: TextInputAction.next,
                         decoration: const InputDecoration(
                           labelText: 'Full Name *',
-                          prefixIcon: Icon(Icons.person_outline),
+                          prefixIcon: Icon(Icons.person_outline_rounded),
                         ),
                         validator: Validators.fullName,
                       ),
                       const SizedBox(height: 12),
-                      TextFormField(
-                        controller: _phoneController,
-                        keyboardType: TextInputType.phone,
-                        textInputAction: TextInputAction.next,
-                        decoration: const InputDecoration(
-                          labelText: 'Primary Phone *',
-                          hintText: 'e.g. 90000 10015',
-                          prefixIcon: Icon(Icons.phone_outlined),
+                      _ResponsivePair(
+                        first: TextFormField(
+                          controller: _phoneController,
+                          keyboardType: TextInputType.phone,
+                          textInputAction: TextInputAction.next,
+                          decoration: const InputDecoration(
+                            labelText: 'Primary Phone *',
+                            hintText: 'e.g. 90000 10015',
+                            prefixIcon: Icon(Icons.phone_outlined),
+                          ),
+                          validator: (value) =>
+                              Validators.mobileOrLandline(value),
                         ),
-                        validator: (value) =>
-                            Validators.mobileOrLandline(value),
-                      ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: _altPhoneController,
-                        keyboardType: TextInputType.phone,
-                        textInputAction: TextInputAction.next,
-                        decoration: const InputDecoration(
-                          labelText: 'Alternate / Intercom (optional)',
-                          prefixIcon: Icon(Icons.phone_in_talk_outlined),
+                        second: TextFormField(
+                          controller: _altPhoneController,
+                          keyboardType: TextInputType.phone,
+                          textInputAction: TextInputAction.next,
+                          decoration: const InputDecoration(
+                            labelText: 'Alternate / Intercom',
+                            prefixIcon: Icon(Icons.phone_in_talk_outlined),
+                          ),
+                          validator: (value) =>
+                              Validators.phone(value, required: false),
                         ),
-                        validator: (value) =>
-                            Validators.phone(value, required: false),
                       ),
                       const SizedBox(height: 12),
                       TextFormField(
@@ -239,178 +295,190 @@ class _ResidentFormScreenState extends State<ResidentFormScreen> {
                   ),
                   const SizedBox(height: 14),
                   _FormSectionCard(
+                    icon: Icons.apartment_rounded,
                     title: 'Unit & Community Role',
                     children: [
-                      DropdownButtonFormField<String>(
-                        initialValue: _block,
-                        isExpanded: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Block / Zone *',
-                          prefixIcon: Icon(Icons.apartment_outlined),
-                        ),
-                        items: _blockOptions
-                            .map(
-                              (block) => DropdownMenuItem<String>(
-                                value: block,
-                                child: Text(
-                                  block,
-                                  overflow: TextOverflow.ellipsis,
+                      _ResponsivePair(
+                        first: DropdownButtonFormField<String>(
+                          initialValue: _block,
+                          isExpanded: true,
+                          decoration: const InputDecoration(
+                            labelText: 'Block / Zone *',
+                            prefixIcon: Icon(Icons.apartment_outlined),
+                          ),
+                          items: _blockOptions
+                              .map(
+                                (block) => DropdownMenuItem<String>(
+                                  value: block,
+                                  child: Text(
+                                    block,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ),
-                              ),
-                            )
-                            .toList(),
-                        onChanged: (value) {
-                          if (value != null) setState(() => _block = value);
-                        },
+                              )
+                              .toList(),
+                          onChanged: (value) {
+                            if (value != null) setState(() => _block = value);
+                          },
+                        ),
+                        second: TextFormField(
+                          controller: _doorController,
+                          textCapitalization: TextCapitalization.characters,
+                          textInputAction: TextInputAction.next,
+                          decoration: const InputDecoration(
+                            labelText: 'Door / Plot / Flat No. *',
+                            hintText: 'e.g. A-105',
+                            prefixIcon: Icon(Icons.door_front_door_outlined),
+                          ),
+                          validator: (value) =>
+                              Validators.requiredText(value, 'door number'),
+                        ),
                       ),
                       const SizedBox(height: 12),
-                      TextFormField(
-                        controller: _doorController,
-                        textCapitalization: TextCapitalization.characters,
-                        textInputAction: TextInputAction.next,
-                        decoration: const InputDecoration(
-                          labelText: 'Door / Plot / Flat Number *',
-                          hintText: 'e.g. A-105',
-                          prefixIcon: Icon(Icons.door_front_door_outlined),
+                      _ResponsivePair(
+                        first: DropdownButtonFormField<String>(
+                          initialValue: _residencyType,
+                          isExpanded: true,
+                          decoration: const InputDecoration(
+                            labelText: 'Residency Type *',
+                            prefixIcon: Icon(Icons.home_work_outlined),
+                          ),
+                          items: AppConstants.residencyTypes
+                              .map(
+                                (type) => DropdownMenuItem<String>(
+                                  value: type,
+                                  child: Text(type),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: (value) {
+                            if (value != null) {
+                              setState(() => _residencyType = value);
+                            }
+                          },
                         ),
-                        validator: (value) =>
-                            Validators.requiredText(value, 'door number'),
-                      ),
-                      const SizedBox(height: 12),
-                      DropdownButtonFormField<String>(
-                        initialValue: _residencyType,
-                        decoration: const InputDecoration(
-                          labelText: 'Residency Type *',
-                          prefixIcon: Icon(Icons.home_work_outlined),
+                        second: DropdownButtonFormField<String>(
+                          initialValue: _role,
+                          isExpanded: true,
+                          decoration: const InputDecoration(
+                            labelText: 'Community Role *',
+                            prefixIcon: Icon(Icons.badge_outlined),
+                          ),
+                          items: AppConstants.memberRoles
+                              .map(
+                                (role) => DropdownMenuItem<String>(
+                                  value: role,
+                                  child: Text(role),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: (value) {
+                            if (value != null) setState(() => _role = value);
+                          },
                         ),
-                        items: AppConstants.residencyTypes
-                            .map(
-                              (type) => DropdownMenuItem<String>(
-                                value: type,
-                                child: Text(type),
-                              ),
-                            )
-                            .toList(),
-                        onChanged: (value) {
-                          if (value != null) {
-                            setState(() => _residencyType = value);
-                          }
-                        },
-                      ),
-                      const SizedBox(height: 12),
-                      DropdownButtonFormField<String>(
-                        initialValue: _role,
-                        decoration: const InputDecoration(
-                          labelText: 'Community Role *',
-                          prefixIcon: Icon(Icons.badge_outlined),
-                        ),
-                        items: AppConstants.memberRoles
-                            .map(
-                              (role) => DropdownMenuItem<String>(
-                                value: role,
-                                child: Text(role),
-                              ),
-                            )
-                            .toList(),
-                        onChanged: (value) {
-                          if (value != null) setState(() => _role = value);
-                        },
                       ),
                     ],
                   ),
                   const SizedBox(height: 14),
                   _FormSectionCard(
+                    icon: Icons.family_restroom_rounded,
                     title: 'Household Details',
                     children: [
-                      TextFormField(
-                        controller: _familyCountController,
-                        keyboardType: TextInputType.number,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly,
-                        ],
-                        textInputAction: TextInputAction.next,
-                        decoration: const InputDecoration(
-                          labelText: 'Family Members Count *',
-                          prefixIcon: Icon(Icons.people_outline),
-                        ),
-                        validator: Validators.familyCount,
-                      ),
-                      const SizedBox(height: 12),
-                      DropdownButtonFormField<String>(
-                        initialValue: _bloodGroup,
-                        isExpanded: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Blood Group (optional)',
-                          prefixIcon: Icon(Icons.bloodtype_outlined),
-                        ),
-                        items: [
-                          const DropdownMenuItem<String>(
-                            value: '',
-                            child: Text('Not specified'),
+                      _ResponsivePair(
+                        first: TextFormField(
+                          controller: _familyCountController,
+                          keyboardType: TextInputType.number,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.digitsOnly,
+                          ],
+                          textInputAction: TextInputAction.next,
+                          decoration: const InputDecoration(
+                            labelText: 'Family Members Count *',
+                            prefixIcon: Icon(Icons.people_outline),
                           ),
-                          ...AppConstants.bloodGroups.map(
-                            (group) => DropdownMenuItem<String>(
-                              value: group,
-                              child: Text(group),
+                          validator: Validators.familyCount,
+                        ),
+                        second: DropdownButtonFormField<String>(
+                          initialValue: _bloodGroup,
+                          isExpanded: true,
+                          decoration: const InputDecoration(
+                            labelText: 'Blood Group (optional)',
+                            prefixIcon: Icon(Icons.bloodtype_outlined),
+                          ),
+                          items: [
+                            const DropdownMenuItem<String>(
+                              value: '',
+                              child: Text('Not specified'),
                             ),
-                          ),
-                        ],
-                        onChanged: (value) {
-                          setState(() => _bloodGroup = value ?? '');
-                        },
-                      ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: _occupationController,
-                        textCapitalization: TextCapitalization.words,
-                        textInputAction: TextInputAction.next,
-                        decoration: const InputDecoration(
-                          labelText: 'Occupation / Profession (optional)',
-                          prefixIcon: Icon(Icons.work_outline),
+                            ...AppConstants.bloodGroups.map(
+                              (group) => DropdownMenuItem<String>(
+                                value: group,
+                                child: Text(group),
+                              ),
+                            ),
+                          ],
+                          onChanged: (value) {
+                            setState(() => _bloodGroup = value ?? '');
+                          },
                         ),
                       ),
                       const SizedBox(height: 12),
-                      TextFormField(
-                        controller: _vehicleController,
-                        textCapitalization: TextCapitalization.characters,
-                        textInputAction: TextInputAction.next,
-                        decoration: const InputDecoration(
-                          labelText: 'Vehicle Number (optional)',
-                          hintText: 'e.g. TN 37 AB 1234',
-                          prefixIcon: Icon(Icons.directions_car_outlined),
+                      _ResponsivePair(
+                        first: TextFormField(
+                          controller: _occupationController,
+                          textCapitalization: TextCapitalization.words,
+                          textInputAction: TextInputAction.next,
+                          decoration: const InputDecoration(
+                            labelText: 'Occupation (optional)',
+                            prefixIcon: Icon(Icons.work_outline),
+                          ),
+                        ),
+                        second: TextFormField(
+                          controller: _vehicleController,
+                          textCapitalization: TextCapitalization.characters,
+                          textInputAction: TextInputAction.next,
+                          decoration: const InputDecoration(
+                            labelText: 'Vehicle Number (optional)',
+                            hintText: 'e.g. TN 37 AB 1234',
+                            prefixIcon: Icon(Icons.directions_car_outlined),
+                          ),
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 14),
                   _FormSectionCard(
+                    icon: Icons.emergency_rounded,
+                    iconColor: AppTheme.emergencyRed,
                     title: 'Emergency Contact',
                     children: [
-                      TextFormField(
-                        controller: _emergencyNameController,
-                        textCapitalization: TextCapitalization.words,
-                        textInputAction: TextInputAction.next,
-                        decoration: const InputDecoration(
-                          labelText: 'Contact Person Name (optional)',
-                          prefixIcon: Icon(Icons.health_and_safety_outlined),
+                      _ResponsivePair(
+                        first: TextFormField(
+                          controller: _emergencyNameController,
+                          textCapitalization: TextCapitalization.words,
+                          textInputAction: TextInputAction.next,
+                          decoration: const InputDecoration(
+                            labelText: 'Contact Person (optional)',
+                            prefixIcon: Icon(Icons.health_and_safety_outlined),
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: _emergencyPhoneController,
-                        keyboardType: TextInputType.phone,
-                        textInputAction: TextInputAction.next,
-                        decoration: const InputDecoration(
-                          labelText: 'Emergency Phone (optional)',
-                          prefixIcon: Icon(Icons.emergency_outlined),
+                        second: TextFormField(
+                          controller: _emergencyPhoneController,
+                          keyboardType: TextInputType.phone,
+                          textInputAction: TextInputAction.next,
+                          decoration: const InputDecoration(
+                            labelText: 'Emergency Phone (optional)',
+                            prefixIcon: Icon(Icons.emergency_outlined),
+                          ),
+                          validator: (value) =>
+                              Validators.phone(value, required: false),
                         ),
-                        validator: (value) =>
-                            Validators.phone(value, required: false),
                       ),
                     ],
                   ),
                   const SizedBox(height: 14),
                   _FormSectionCard(
+                    icon: Icons.notes_rounded,
                     title: 'Notes & Record Status',
                     children: [
                       TextFormField(
@@ -427,7 +495,10 @@ class _ResidentFormScreenState extends State<ResidentFormScreen> {
                       const SizedBox(height: 8),
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
-                        title: const Text('Verified record'),
+                        title: const Text(
+                          'Verified record',
+                          style: TextStyle(fontWeight: FontWeight.w600),
+                        ),
                         subtitle: const Text('Details confirmed with resident'),
                         value: _isVerified,
                         onChanged: (value) =>
@@ -435,13 +506,19 @@ class _ResidentFormScreenState extends State<ResidentFormScreen> {
                       ),
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
-                        title: const Text('Active resident'),
+                        title: const Text(
+                          'Active resident',
+                          style: TextStyle(fontWeight: FontWeight.w600),
+                        ),
                         value: _isActive,
                         onChanged: (value) => setState(() => _isActive = value),
                       ),
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
-                        title: const Text('Pin to favorites'),
+                        title: const Text(
+                          'Pin to favorites',
+                          style: TextStyle(fontWeight: FontWeight.w600),
+                        ),
                         value: _isFavorite,
                         onChanged: (value) =>
                             setState(() => _isFavorite = value),
@@ -452,9 +529,9 @@ class _ResidentFormScreenState extends State<ResidentFormScreen> {
                   FilledButton.icon(
                     onPressed: _saving ? null : _submit,
                     style: FilledButton.styleFrom(
-                      minimumSize: const Size.fromHeight(50),
+                      minimumSize: const Size.fromHeight(52),
                     ),
-                    icon: const Icon(Icons.save_outlined),
+                    icon: const Icon(Icons.save_rounded),
                     label: Text(
                       _isEditing ? 'Update Resident Record' : 'Add to Directory',
                     ),
@@ -469,30 +546,92 @@ class _ResidentFormScreenState extends State<ResidentFormScreen> {
   }
 }
 
-class _FormSectionCard extends StatelessWidget {
-  const _FormSectionCard({required this.title, required this.children});
+class _ResponsivePair extends StatelessWidget {
+  const _ResponsivePair({required this.first, required this.second});
 
+  final Widget first;
+  final Widget second;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth >= 600) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: first),
+              const SizedBox(width: 12),
+              Expanded(child: second),
+            ],
+          );
+        }
+        return Column(
+          children: [
+            first,
+            const SizedBox(height: 12),
+            second,
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _FormSectionCard extends StatelessWidget {
+  const _FormSectionCard({
+    required this.icon,
+    required this.title,
+    required this.children,
+    this.iconColor,
+  });
+
+  final IconData icon;
+  final Color? iconColor;
   final String title;
   final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              title,
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
-            ),
-            const SizedBox(height: 12),
-            ...children,
-          ],
-        ),
+    final colors = Theme.of(context).colorScheme;
+    final tint = iconColor ?? colors.primary;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppTheme.cardBorderColor(context)),
+        boxShadow: AppTheme.softShadow(context),
+      ),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: tint.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Icon(icon, size: 17, color: tint),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                title,
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          const Divider(height: 1),
+          const SizedBox(height: 14),
+          ...children,
+        ],
       ),
     );
   }

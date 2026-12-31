@@ -1,9 +1,10 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../core/app_constants.dart';
 import '../providers/community_controller.dart';
 import '../theme/app_theme.dart';
+import '../widgets/brand_logo.dart';
 
 class CommunityScreen extends StatelessWidget {
   const CommunityScreen({
@@ -85,7 +86,7 @@ class CommunityScreen extends StatelessWidget {
                 ),
               );
             },
-            icon: const Icon(Icons.copy_outlined),
+            icon: const Icon(Icons.copy_rounded),
             label: const Text('Copy JSON'),
           ),
         ],
@@ -146,7 +147,267 @@ class CommunityScreen extends StatelessWidget {
         final theme = Theme.of(context);
         final colors = theme.colorScheme;
         final counts = controller.blockCounts;
-        final total = controller.totalResidents == 0 ? 1 : controller.totalResidents;
+        final total =
+            controller.totalResidents == 0 ? 1 : controller.totalResidents;
+
+        final officeCard = _SurfacePanel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.business_rounded, size: 19, color: colors.primary),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Community Office',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              const Divider(height: 1),
+              const SizedBox(height: 8),
+              _InfoTile(
+                icon: Icons.schedule_rounded,
+                label: 'Office Hours',
+                value: AppConstants.officeHours,
+              ),
+              _InfoTile(
+                icon: Icons.phone_rounded,
+                label: 'Office Desk (Sample)',
+                value: AppConstants.officePhone,
+                onCopy: () => _copyOfficeField(
+                  context,
+                  'office phone',
+                  AppConstants.officePhone,
+                ),
+              ),
+              _InfoTile(
+                icon: Icons.email_rounded,
+                label: 'Office Email (Sample)',
+                value: AppConstants.officeEmail,
+                onCopy: () => _copyOfficeField(
+                  context,
+                  'office email',
+                  AppConstants.officeEmail,
+                ),
+              ),
+            ],
+          ),
+        );
+
+        final blocksCard = _SurfacePanel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.apartment_rounded, size: 19, color: colors.primary),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Directory by Block / Zone',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              ...controller.availableBlocks.map((block) {
+                final count = counts[block] ?? 0;
+                final fraction = count / total;
+                return InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () => onOpenDirectoryBlock(block),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                block,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: colors.primaryContainer,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                '$count',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: colors.onPrimaryContainer,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 7),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(6),
+                          child: LinearProgressIndicator(
+                            value: fraction.clamp(0.0, 1.0),
+                            minHeight: 7,
+                            backgroundColor: colors.surfaceContainerHighest,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }),
+            ],
+          ),
+        );
+
+        final appearanceCard = _SurfacePanel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.palette_rounded, size: 19, color: colors.primary),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Appearance',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: SegmentedButton<ThemeMode>(
+                  showSelectedIcon: false,
+                  segments: const [
+                    ButtonSegment<ThemeMode>(
+                      value: ThemeMode.system,
+                      label: Text('System'),
+                      icon: Icon(Icons.brightness_auto_rounded),
+                    ),
+                    ButtonSegment<ThemeMode>(
+                      value: ThemeMode.light,
+                      label: Text('Light'),
+                      icon: Icon(Icons.light_mode_rounded),
+                    ),
+                    ButtonSegment<ThemeMode>(
+                      value: ThemeMode.dark,
+                      label: Text('Dark'),
+                      icon: Icon(Icons.dark_mode_rounded),
+                    ),
+                  ],
+                  selected: <ThemeMode>{controller.themeMode},
+                  onSelectionChanged: (selection) {
+                    if (selection.isNotEmpty) {
+                      controller.setThemeMode(selection.first);
+                    }
+                  },
+                ),
+              ),
+            ],
+          ),
+        );
+
+        final dataCard = Container(
+          decoration: BoxDecoration(
+            color: colors.surface,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AppTheme.cardBorderColor(context)),
+            boxShadow: AppTheme.softShadow(context),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              ListTile(
+                leading: const Icon(Icons.download_rounded),
+                title: const Text(
+                  'Export Directory Backup (JSON)',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+                subtitle: const Text(
+                  'Copy all residents and contacts for backup',
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => _showExportDialog(context),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.upload_rounded),
+                title: const Text(
+                  'Import Directory Backup (JSON)',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+                subtitle: const Text(
+                  'Merge or restore from a JSON backup',
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => _showImportDialog(context),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const Icon(
+                  Icons.restart_alt_rounded,
+                  color: AppTheme.emergencyRed,
+                ),
+                title: const Text(
+                  'Reset Sample Data',
+                  style: TextStyle(
+                    color: AppTheme.emergencyRed,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                subtitle: const Text(
+                  'Restore default Coimbatore-Senjerimalai records',
+                ),
+                onTap: () => _confirmReset(context),
+              ),
+            ],
+          ),
+        );
+
+        final aboutCard = _SurfacePanel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.info_rounded, size: 19, color: colors.primary),
+                  const SizedBox(width: 8),
+                  Text(
+                    'About ${AppConstants.appName}',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Version ${AppConstants.appVersion} · Offline-first local directory stored securely on this device using SharedPreferences. Initial records are synthetic sample data for demonstration.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        );
 
         return Scaffold(
           appBar: AppBar(title: const Text('Community & Settings')),
@@ -156,276 +417,127 @@ class CommunityScreen extends StatelessWidget {
                 constraints: const BoxConstraints(
                   maxWidth: AppConstants.maxContentWidth,
                 ),
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-                  children: [
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(18),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Container(
-                                  width: 48,
-                                  height: 48,
-                                  decoration: BoxDecoration(
-                                    color: colors.primaryContainer,
-                                    borderRadius: BorderRadius.circular(14),
-                                  ),
-                                  child: Icon(
-                                    Icons.holiday_village_outlined,
-                                    color: colors.onPrimaryContainer,
-                                    size: 26,
-                                  ),
-                                ),
-                                const SizedBox(width: 14),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        AppConstants.communityName,
-                                        style: theme.textTheme.titleMedium
-                                            ?.copyWith(
-                                          fontWeight: FontWeight.w800,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        AppConstants.locationDetail,
-                                        style: theme.textTheme.bodySmall
-                                            ?.copyWith(
-                                          color: colors.onSurfaceVariant,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 14),
-                            const Divider(height: 1),
-                            const SizedBox(height: 10),
-                            _InfoTile(
-                              icon: Icons.schedule_outlined,
-                              label: 'Office Hours',
-                              value: AppConstants.officeHours,
-                            ),
-                            _InfoTile(
-                              icon: Icons.phone_outlined,
-                              label: 'Office Desk (Sample)',
-                              value: AppConstants.officePhone,
-                              onCopy: () => _copyOfficeField(
-                                context,
-                                'office phone',
-                                AppConstants.officePhone,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final isWide = constraints.maxWidth >= 860;
+                    final hPad = isWide ? 24.0 : 16.0;
+
+                    return ListView(
+                      padding: EdgeInsets.fromLTRB(hPad, 16, hPad, 36),
+                      children: [
+                        Container(
+                          padding: EdgeInsets.all(isWide ? 24 : 20),
+                          decoration: BoxDecoration(
+                            gradient: AppTheme.heroGradient(context),
+                            borderRadius: BorderRadius.circular(22),
+                            boxShadow: const <BoxShadow>[
+                              BoxShadow(
+                                color: Color(0x221565C0),
+                                blurRadius: 18,
+                                offset: Offset(0, 8),
                               ),
-                            ),
-                            _InfoTile(
-                              icon: Icons.email_outlined,
-                              label: 'Office Email (Sample)',
-                              value: AppConstants.officeEmail,
-                              onCopy: () => _copyOfficeField(
-                                context,
-                                'office email',
-                                AppConstants.officeEmail,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Directory by Block / Zone',
-                              style: theme.textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            ...controller.availableBlocks.map((block) {
-                              final count = counts[block] ?? 0;
-                              final fraction = count / total;
-                              return InkWell(
-                                borderRadius: BorderRadius.circular(10),
-                                onTap: () => onOpenDirectoryBlock(block),
-                                child: Padding(
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 7),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Row(
-                                        children: [
-                                          Expanded(
-                                            child: Text(
-                                              block,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: theme.textTheme.bodyMedium
-                                                  ?.copyWith(
-                                                fontWeight: FontWeight.w600,
-                                              ),
-                                            ),
-                                          ),
-                                          Text(
-                                            '$count',
-                                            style: theme.textTheme.labelLarge
-                                                ?.copyWith(
-                                              color: colors.primary,
-                                              fontWeight: FontWeight.w800,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 6),
-                                      ClipRRect(
-                                        borderRadius: BorderRadius.circular(6),
-                                        child: LinearProgressIndicator(
-                                          value: fraction.clamp(0.0, 1.0),
-                                          minHeight: 7,
-                                          backgroundColor:
-                                              colors.surfaceContainerHighest,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              );
-                            }),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Appearance',
-                              style: theme.textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            SizedBox(
-                              width: double.infinity,
-                              child: SegmentedButton<ThemeMode>(
-                                showSelectedIcon: false,
-                                segments: const [
-                                  ButtonSegment<ThemeMode>(
-                                    value: ThemeMode.system,
-                                    label: Text('System'),
-                                    icon: Icon(Icons.brightness_auto_outlined),
-                                  ),
-                                  ButtonSegment<ThemeMode>(
-                                    value: ThemeMode.light,
-                                    label: Text('Light'),
-                                    icon: Icon(Icons.light_mode_outlined),
-                                  ),
-                                  ButtonSegment<ThemeMode>(
-                                    value: ThemeMode.dark,
-                                    label: Text('Dark'),
-                                    icon: Icon(Icons.dark_mode_outlined),
-                                  ),
-                                ],
-                                selected: <ThemeMode>{controller.themeMode},
-                                onSelectionChanged: (selection) {
-                                  if (selection.isNotEmpty) {
-                                    controller.setThemeMode(selection.first);
-                                  }
-                                },
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Card(
-                      child: Column(
-                        children: [
-                          ListTile(
-                            leading: const Icon(Icons.download_outlined),
-                            title: const Text('Export Directory Backup (JSON)'),
-                            subtitle: const Text(
-                              'Copy all residents and contacts for backup',
-                            ),
-                            trailing: const Icon(Icons.chevron_right),
-                            onTap: () => _showExportDialog(context),
+                            ],
                           ),
-                          const Divider(height: 1),
-                          ListTile(
-                            leading: const Icon(Icons.upload_outlined),
-                            title: const Text('Import Directory Backup (JSON)'),
-                            subtitle: const Text(
-                              'Merge or restore from a JSON backup',
-                            ),
-                            trailing: const Icon(Icons.chevron_right),
-                            onTap: () => _showImportDialog(context),
+                          child: Row(
+                            children: [
+                              const BrandLogo(size: 56, onDarkBackground: true),
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text(
+                                      AppConstants.communityName,
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 19,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      AppConstants.locationDetail,
+                                      style: TextStyle(
+                                        color:
+                                            Colors.white.withValues(alpha: 0.85),
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
-                          const Divider(height: 1),
-                          ListTile(
-                            leading: const Icon(
-                              Icons.restart_alt,
-                              color: AppTheme.emergencyRed,
-                            ),
-                            title: const Text(
-                              'Reset Sample Data',
-                              style: TextStyle(color: AppTheme.emergencyRed),
-                            ),
-                            subtitle: const Text(
-                              'Restore default Coimbatore-Senjerimalai records',
-                            ),
-                            onTap: () => _confirmReset(context),
-                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        if (isWide)
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  children: [
+                                    officeCard,
+                                    const SizedBox(height: 16),
+                                    blocksCard,
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: Column(
+                                  children: [
+                                    appearanceCard,
+                                    const SizedBox(height: 16),
+                                    dataCard,
+                                    const SizedBox(height: 16),
+                                    aboutCard,
+                                  ],
+                                ),
+                              ),
+                            ],
+                          )
+                        else ...[
+                          officeCard,
+                          const SizedBox(height: 16),
+                          blocksCard,
+                          const SizedBox(height: 16),
+                          appearanceCard,
+                          const SizedBox(height: 16),
+                          dataCard,
+                          const SizedBox(height: 16),
+                          aboutCard,
                         ],
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'About ${AppConstants.appName}',
-                              style: theme.textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              'Version ${AppConstants.appVersion} · Offline-first local directory stored securely on this device using SharedPreferences. Initial records are synthetic sample data for demonstration.',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: colors.onSurfaceVariant,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
+                      ],
+                    );
+                  },
                 ),
               ),
             ),
           ),
         );
       },
+    );
+  }
+}
+
+class _SurfacePanel extends StatelessWidget {
+  const _SurfacePanel({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppTheme.cardBorderColor(context)),
+        boxShadow: AppTheme.softShadow(context),
+      ),
+      padding: const EdgeInsets.all(16),
+      child: child,
     );
   }
 }
@@ -527,7 +639,7 @@ class _ImportBackupDialogState extends State<_ImportBackupDialog> {
         ),
         FilledButton.icon(
           onPressed: _submit,
-          icon: const Icon(Icons.upload_outlined),
+          icon: const Icon(Icons.upload_rounded),
           label: const Text('Import'),
         ),
       ],
@@ -554,7 +666,7 @@ class _InfoTile extends StatelessWidget {
     final colors = theme.colorScheme;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: 7),
       child: Row(
         children: [
           Icon(icon, size: 18, color: colors.primary),
@@ -572,7 +684,7 @@ class _InfoTile extends StatelessWidget {
                 Text(
                   value,
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ],
@@ -583,7 +695,7 @@ class _InfoTile extends StatelessWidget {
               tooltip: 'Copy $label',
               visualDensity: VisualDensity.compact,
               onPressed: onCopy,
-              icon: const Icon(Icons.copy_outlined, size: 17),
+              icon: Icon(Icons.copy_rounded, size: 17, color: colors.primary),
             ),
         ],
       ),

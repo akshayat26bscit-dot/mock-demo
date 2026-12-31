@@ -4,6 +4,7 @@ import 'package:rainwater_calculator/app.dart';
 import 'package:rainwater_calculator/core/app_constants.dart';
 import 'package:rainwater_calculator/providers/community_controller.dart';
 import 'package:rainwater_calculator/services/seed_data.dart';
+import 'package:rainwater_calculator/theme/app_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -17,6 +18,13 @@ void main() {
       initialContacts: SeedData.initialContacts(),
     );
   }
+
+  test('uses blue-and-white theme palette', () {
+    expect(AppTheme.light.colorScheme.primary, AppTheme.seed);
+    expect(AppTheme.light.scaffoldBackgroundColor, AppTheme.iceSurface);
+    expect(AppTheme.light.colorScheme.surface, Colors.white);
+    expect(AppTheme.dark.brightness, Brightness.dark);
+  });
 
   testWidgets('renders mobile bottom navigation bar and Home dashboard', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
@@ -37,8 +45,8 @@ void main() {
     expect(find.text('Community'), findsOneWidget);
   });
 
-  testWidgets('renders tablet navigation rail on wide screens', (tester) async {
-    tester.view.physicalSize = const Size(1024, 768);
+  testWidgets('renders tablet navigation rail on medium screens', (tester) async {
+    tester.view.physicalSize = const Size(900, 768);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -49,6 +57,32 @@ void main() {
 
     expect(find.byType(NavigationRail), findsOneWidget);
     expect(find.text(AppConstants.appName), findsOneWidget);
+  });
+
+  testWidgets('renders desktop extended sidebar and responsive grids', (tester) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final controller = seededController();
+    await tester.pumpWidget(ConnectaCommunityApp(controller: controller));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(NavigationBar), findsNothing);
+    expect(find.byType(NavigationRail), findsNothing);
+    expect(find.text(AppConstants.appShortName), findsOneWidget);
+    expect(find.text('Offline Ready'), findsWidgets);
+
+    await tester.tap(find.text('Open Directory'));
+    await tester.pumpAndSettle();
+    expect(find.text('Community Directory'), findsOneWidget);
+    expect(find.byType(GridView), findsOneWidget);
+
+    await tester.tap(find.text('Contacts'));
+    await tester.pumpAndSettle();
+    expect(find.text('Essential Contacts'), findsOneWidget);
+    expect(find.byType(GridView), findsOneWidget);
   });
 
   testWidgets('navigates to Directory, searches, and opens resident profile', (tester) async {
@@ -122,7 +156,6 @@ void main() {
     await tester.tap(find.text('Community'));
     await tester.pumpAndSettle();
     expect(find.text('Community & Settings'), findsOneWidget);
-    expect(find.text(AppConstants.communityName), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Dark'),
       200,
