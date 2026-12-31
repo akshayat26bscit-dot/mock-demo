@@ -503,6 +503,26 @@ class CommunityScreen extends StatelessWidget {
                 ),
               ),
               const Divider(height: 1),
+              ListTile(
+                leading: Icon(
+                  Icons.campaign_rounded,
+                  color: colors.primary,
+                ),
+                title: const Text(
+                  'Community Announcements',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+                subtitle: Text(
+                  '${controller.announcements.length} notice(s) · Water, electricity, cleaning & meetings',
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => AppRoutes.openAnnouncements(
+                  context,
+                  controller: controller,
+                  authController: authController,
+                ),
+              ),
+              const Divider(height: 1),
               if (perms.canAccessAdminManagement) ...[
                 ListTile(
                   leading: const Icon(Icons.dashboard_customize_rounded),

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/app_constants.dart';
+import '../models/community_announcement.dart';
 import '../models/community_contact.dart';
 import '../models/community_issue.dart';
 import '../models/complaint_notification.dart';
@@ -23,6 +24,7 @@ class LoadedDirectoryData {
     required this.themeMode,
     this.communityIssues = const <CommunityIssue>[],
     this.complaintNotifications = const <ComplaintNotification>[],
+    this.communityAnnouncements = const <CommunityAnnouncement>[],
   });
 
   final List<Resident> residents;
@@ -32,6 +34,7 @@ class LoadedDirectoryData {
   final List<ProviderReview> providerReviews;
   final List<CommunityIssue> communityIssues;
   final List<ComplaintNotification> complaintNotifications;
+  final List<CommunityAnnouncement> communityAnnouncements;
   final ThemeMode themeMode;
 }
 
@@ -45,6 +48,7 @@ class ImportResult {
     this.providerReviews = const <ProviderReview>[],
     this.communityIssues = const <CommunityIssue>[],
     this.complaintNotifications = const <ComplaintNotification>[],
+    this.communityAnnouncements = const <CommunityAnnouncement>[],
     this.normalizedLocationCount = 0,
   });
 
@@ -55,6 +59,7 @@ class ImportResult {
   final List<ProviderReview> providerReviews;
   final List<CommunityIssue> communityIssues;
   final List<ComplaintNotification> complaintNotifications;
+  final List<CommunityAnnouncement> communityAnnouncements;
   final int skippedCount;
   final int normalizedLocationCount;
 }
@@ -177,6 +182,9 @@ class DirectoryStorage {
     final complaintNotifications = _decodeComplaintNotifications(
       prefs.getString(AppConstants.storageNotificationsKey),
     );
+    final communityAnnouncements = _decodeCommunityAnnouncements(
+      prefs.getString(AppConstants.storageAnnouncementsKey),
+    );
 
     return LoadedDirectoryData(
       residents: residents,
@@ -186,8 +194,19 @@ class DirectoryStorage {
       providerReviews: providerReviews,
       communityIssues: communityIssues,
       complaintNotifications: complaintNotifications,
+      communityAnnouncements: communityAnnouncements,
       themeMode: themeMode,
     );
+  }
+
+  Future<void> saveCommunityAnnouncements(
+    List<CommunityAnnouncement> announcements,
+  ) async {
+    final prefs = await SharedPreferences.getInstance();
+    final encoded = jsonEncode(
+      announcements.map((item) => item.toJson()).toList(growable: false),
+    );
+    await prefs.setString(AppConstants.storageAnnouncementsKey, encoded);
   }
 
   Future<void> saveComplaintNotifications(
@@ -269,6 +288,8 @@ class DirectoryStorage {
     List<CommunityIssue> communityIssues = const <CommunityIssue>[],
     List<ComplaintNotification> complaintNotifications =
         const <ComplaintNotification>[],
+    List<CommunityAnnouncement> communityAnnouncements =
+        const <CommunityAnnouncement>[],
   }) {
     final payload = <String, dynamic>{
       'app': AppConstants.appName,
@@ -291,6 +312,9 @@ class DirectoryStorage {
       'complaintNotifications': complaintNotifications
           .map((n) => n.toJson())
           .toList(growable: false),
+      'communityAnnouncements': communityAnnouncements
+          .map((a) => a.toJson())
+          .toList(growable: false),
     };
     return const JsonEncoder.withIndent('  ').convert(payload);
   }
@@ -309,6 +333,7 @@ class DirectoryStorage {
     List<dynamic> rawReviews = const <dynamic>[];
     List<dynamic> rawIssues = const <dynamic>[];
     List<dynamic> rawNotifications = const <dynamic>[];
+    List<dynamic> rawAnnouncements = const <dynamic>[];
 
     if (decoded is List) {
       rawResidents = decoded;
@@ -335,15 +360,19 @@ class DirectoryStorage {
       if (map['complaintNotifications'] is List) {
         rawNotifications = map['complaintNotifications'] as List<dynamic>;
       }
+      if (map['communityAnnouncements'] is List) {
+        rawAnnouncements = map['communityAnnouncements'] as List<dynamic>;
+      }
       if (map['residents'] is! List &&
           map['contacts'] is! List &&
           map['flatOwnership'] is! List &&
           map['rentalHouses'] is! List &&
           map['providerReviews'] is! List &&
           map['communityIssues'] is! List &&
-          map['complaintNotifications'] is! List) {
+          map['complaintNotifications'] is! List &&
+          map['communityAnnouncements'] is! List) {
         throw const FormatException(
-          'JSON must contain a "residents", "contacts", "flatOwnership", "rentalHouses", "providerReviews", "communityIssues", or "complaintNotifications" list.',
+          'JSON must contain a valid Connecta-Community backup list.',
         );
       }
     } else {
@@ -359,6 +388,7 @@ class DirectoryStorage {
     final reviews = <ProviderReview>[];
     final issues = <CommunityIssue>[];
     final notifications = <ComplaintNotification>[];
+    final announcements = <CommunityAnnouncement>[];
     var skipped = 0;
     var normalizedLocationCount = 0;
 
@@ -467,13 +497,29 @@ class DirectoryStorage {
       }
     }
 
+    for (final entry in rawAnnouncements) {
+      if (entry is Map) {
+        final incomingLoc = (entry['communityLocation'] ?? '').toString().trim();
+        if (incomingLoc.isNotEmpty && incomingLoc != AppConstants.location) {
+          normalizedLocationCount++;
+        }
+      }
+      final parsed = CommunityAnnouncement.fromJson(entry);
+      if (parsed != null) {
+        announcements.add(parsed);
+      } else {
+        skipped++;
+      }
+    }
+
     if (residents.isEmpty &&
         contacts.isEmpty &&
         ownership.isEmpty &&
         rentals.isEmpty &&
         reviews.isEmpty &&
         issues.isEmpty &&
-        notifications.isEmpty) {
+        notifications.isEmpty &&
+        announcements.isEmpty) {
       throw const FormatException(
         'No valid directory records were found in the JSON.',
       );
@@ -487,6 +533,7 @@ class DirectoryStorage {
       providerReviews: reviews,
       communityIssues: issues,
       complaintNotifications: notifications,
+      communityAnnouncements: announcements,
       skippedCount: skipped,
       normalizedLocationCount: normalizedLocationCount,
     );
@@ -601,6 +648,22 @@ class DirectoryStorage {
       return items;
     } catch (_) {
       return <ComplaintNotification>[];
+    }
+  }
+
+  List<CommunityAnnouncement> _decodeCommunityAnnouncements(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return <CommunityAnnouncement>[];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return <CommunityAnnouncement>[];
+      final items = <CommunityAnnouncement>[];
+      for (final entry in decoded) {
+        final ann = CommunityAnnouncement.fromJson(entry);
+        if (ann != null) items.add(ann);
+      }
+      return items;
+    } catch (_) {
+      return <CommunityAnnouncement>[];
     }
   }
 

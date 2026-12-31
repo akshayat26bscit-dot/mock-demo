@@ -900,4 +900,54 @@ void main() {
     expect(find.text('Copy 112 to Dial'), findsOneWidget);
     expect(find.text('Copy Address for Responder'), findsOneWidget);
   });
+
+  testWidgets('Admin can publish Community Announcements while residents are view-only', (tester) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final controller = seededController();
+    await tester.pumpWidget(
+      ConnectaCommunityApp(
+        controller: controller,
+        authController: signedInAuth(UserRole.resident),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Community Announcements'));
+    await tester.pumpAndSettle();
+    expect(find.text('Published by Administrators'), findsOneWidget);
+    expect(find.text('Publish Update'), findsNothing);
+
+    await tester.pumpWidget(
+      ConnectaCommunityApp(
+        key: const ValueKey<String>('admin-ann-app'),
+        controller: controller,
+        authController: signedInAuth(UserRole.admin),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Community Announcements'));
+    await tester.pumpAndSettle();
+    expect(find.text('Publish Announcement'), findsWidgets);
+
+    await tester.tap(find.text('Publish Update'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Electricity Update').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byType(TextFormField).at(0),
+      'EB transformer maintenance',
+    );
+    await tester.enterText(
+      find.byType(TextFormField).at(1),
+      'Power shutdown expected from 10 AM to 1 PM.',
+    );
+    await tester.tap(find.text('Publish'));
+    await tester.pumpAndSettle();
+    expect(find.text('EB transformer maintenance'), findsOneWidget);
+    expect(find.text('Electricity Update'), findsWidgets);
+  });
 }

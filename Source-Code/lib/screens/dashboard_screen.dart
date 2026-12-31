@@ -485,6 +485,54 @@ class DashboardScreen extends StatelessWidget {
                       onTap: () => AppRoutes.openEmergencyHelp(context),
                     ),
                   ),
+                  const SizedBox(height: 12),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: colors.surface,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: AppTheme.cardBorderColor(context),
+                      ),
+                      boxShadow: AppTheme.softShadow(context),
+                    ),
+                    child: ListTile(
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 4,
+                      ),
+                      leading: Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: colors.primaryContainer,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(
+                          Icons.campaign_rounded,
+                          color: colors.primary,
+                        ),
+                      ),
+                      title: const Text(
+                        'Community Announcements',
+                        style: TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                      subtitle: Text(
+                        controller.announcements.isEmpty
+                            ? 'Water, electricity, cleaning, maintenance & meeting notices'
+                            : '${controller.announcements.length} Notice(s)'
+                                '${controller.pinnedAnnouncementsCount > 0 ? ' · ${controller.pinnedAnnouncementsCount} Pinned' : ''}'
+                                ' · Latest: ${controller.announcements.first.title}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => AppRoutes.openAnnouncements(
+                        context,
+                        controller: controller,
+                        authController: authController,
+                      ),
+                    ),
+                  ),
                   const SizedBox(height: 26),
                   if (isDesktop)
                     Row(

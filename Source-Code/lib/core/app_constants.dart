@@ -32,6 +32,7 @@ abstract final class AppConstants {
   static const String storageReviewsSeededKey = 'connecta_reviews_seeded_v1';
   static const String storageIssuesKey = 'connecta_issues_v1';
   static const String storageNotificationsKey = 'connecta_notifications_v1';
+  static const String storageAnnouncementsKey = 'connecta_announcements_v1';
   static const String storageUsersKey = 'connecta_users_v1';
   static const String storageAuthSeededKey = 'connecta_auth_seeded_v1';
   static const String storageSessionUserIdKey = 'connecta_session_uid_v1';

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/app_constants.dart';
+import '../models/community_announcement.dart';
 import '../models/community_contact.dart';
 import '../models/community_directory_entry.dart';
 import '../models/community_issue.dart';
@@ -23,6 +24,7 @@ class CommunityController extends ChangeNotifier {
     List<ProviderReview>? initialProviderReviews,
     List<CommunityIssue>? initialIssues,
     List<ComplaintNotification>? initialNotifications,
+    List<CommunityAnnouncement>? initialAnnouncements,
     ThemeMode initialThemeMode = ThemeMode.system,
   })  : _storage = storage ?? DirectoryStorage(),
         _residents = List<Resident>.from(initialResidents ?? const <Resident>[]),
@@ -57,6 +59,9 @@ class CommunityController extends ChangeNotifier {
         _notifications = List<ComplaintNotification>.from(
           initialNotifications ?? const <ComplaintNotification>[],
         ),
+        _announcements = List<CommunityAnnouncement>.from(
+          initialAnnouncements ?? const <CommunityAnnouncement>[],
+        ),
         _themeMode = initialThemeMode,
         _isLoaded = initialResidents != null ||
             initialContacts != null ||
@@ -64,7 +69,8 @@ class CommunityController extends ChangeNotifier {
             initialRentalHouses != null ||
             initialProviderReviews != null ||
             initialIssues != null ||
-            initialNotifications != null;
+            initialNotifications != null ||
+            initialAnnouncements != null;
 
   final DirectoryStorage _storage;
   List<Resident> _residents;
@@ -74,6 +80,7 @@ class CommunityController extends ChangeNotifier {
   List<ProviderReview> _providerReviews;
   List<CommunityIssue> _issues;
   List<ComplaintNotification> _notifications;
+  List<CommunityAnnouncement> _announcements;
   DirectoryFilter _filter = const DirectoryFilter();
   ThemeMode _themeMode;
   bool _isLoaded;
@@ -201,6 +208,23 @@ class CommunityController extends ChangeNotifier {
     final list = _issues.where((i) => i.reporterUserId == target).toList()
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return List<CommunityIssue>.unmodifiable(list);
+  }
+
+  List<CommunityAnnouncement> get announcements {
+    final sorted = List<CommunityAnnouncement>.from(_announcements)
+      ..sort((a, b) {
+        if (a.isPinned != b.isPinned) return a.isPinned ? -1 : 1;
+        return b.createdAt.compareTo(a.createdAt);
+      });
+    return List<CommunityAnnouncement>.unmodifiable(sorted);
+  }
+
+  int get pinnedAnnouncementsCount =>
+      _announcements.where((a) => a.isPinned).length;
+
+  String generateAnnouncementId() {
+    _idCounter++;
+    return 'ann-${DateTime.now().microsecondsSinceEpoch}-$_idCounter';
   }
 
   String generateIssueId() {
@@ -473,6 +497,7 @@ class CommunityController extends ChangeNotifier {
     _providerReviews = loaded.providerReviews;
     _issues = loaded.communityIssues;
     _notifications = loaded.complaintNotifications;
+    _announcements = loaded.communityAnnouncements;
     _themeMode = loaded.themeMode;
     _isLoaded = true;
     notifyListeners();
@@ -980,6 +1005,29 @@ class CommunityController extends ChangeNotifier {
     return removed;
   }
 
+  Future<void> publishAnnouncement(CommunityAnnouncement announcement) async {
+    _announcements.add(announcement);
+    notifyListeners();
+    await _storage.saveCommunityAnnouncements(_announcements);
+  }
+
+  Future<void> updateAnnouncement(CommunityAnnouncement updated) async {
+    final index = _announcements.indexWhere((a) => a.id == updated.id);
+    if (index == -1) return;
+    _announcements[index] = updated.copyWith(updatedAt: DateTime.now());
+    notifyListeners();
+    await _storage.saveCommunityAnnouncements(_announcements);
+  }
+
+  Future<CommunityAnnouncement?> deleteAnnouncement(String id) async {
+    final index = _announcements.indexWhere((a) => a.id == id);
+    if (index == -1) return null;
+    final removed = _announcements.removeAt(index);
+    notifyListeners();
+    await _storage.saveCommunityAnnouncements(_announcements);
+    return removed;
+  }
+
   Future<void> setThemeMode(ThemeMode mode) async {
     if (_themeMode == mode) return;
     _themeMode = mode;
@@ -996,6 +1044,7 @@ class CommunityController extends ChangeNotifier {
       providerReviews: _providerReviews,
       communityIssues: _issues,
       complaintNotifications: _notifications,
+      communityAnnouncements: _announcements,
     );
   }
 
@@ -1027,6 +1076,10 @@ class CommunityController extends ChangeNotifier {
       if (parsed.complaintNotifications.isNotEmpty) {
         _notifications =
             List<ComplaintNotification>.from(parsed.complaintNotifications);
+      }
+      if (parsed.communityAnnouncements.isNotEmpty) {
+        _announcements =
+            List<CommunityAnnouncement>.from(parsed.communityAnnouncements);
       }
     } else {
       for (final incoming in parsed.residents) {
@@ -1091,6 +1144,15 @@ class CommunityController extends ChangeNotifier {
           _notifications[existingIdx] = incoming;
         }
       }
+      for (final incoming in parsed.communityAnnouncements) {
+        final existingIdx =
+            _announcements.indexWhere((a) => a.id == incoming.id);
+        if (existingIdx == -1) {
+          _announcements.add(incoming);
+        } else {
+          _announcements[existingIdx] = incoming;
+        }
+      }
     }
 
     notifyListeners();
@@ -1101,6 +1163,7 @@ class CommunityController extends ChangeNotifier {
     await _storage.saveProviderReviews(_providerReviews);
     await _storage.saveCommunityIssues(_issues);
     await _storage.saveComplaintNotifications(_notifications);
+    await _storage.saveCommunityAnnouncements(_announcements);
     return parsed;
   }
 
@@ -1112,6 +1175,7 @@ class CommunityController extends ChangeNotifier {
     _providerReviews = SeedData.initialProviderReviews();
     _issues = <CommunityIssue>[];
     _notifications = <ComplaintNotification>[];
+    _announcements = <CommunityAnnouncement>[];
     _filter = const DirectoryFilter();
     notifyListeners();
     await _storage.saveResidents(_residents);
@@ -1121,5 +1185,6 @@ class CommunityController extends ChangeNotifier {
     await _storage.saveProviderReviews(_providerReviews);
     await _storage.saveCommunityIssues(_issues);
     await _storage.saveComplaintNotifications(_notifications);
+    await _storage.saveCommunityAnnouncements(_announcements);
   }
 }

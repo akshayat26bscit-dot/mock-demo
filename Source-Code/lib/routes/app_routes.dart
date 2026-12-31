@@ -4,6 +4,7 @@ import '../models/resident.dart';
 import '../providers/auth_controller.dart';
 import '../providers/community_controller.dart';
 import '../screens/admin_management_screen.dart';
+import '../screens/announcements_screen.dart';
 import '../screens/building_ownership_screen.dart';
 import '../screens/category_providers_screen.dart';
 import '../screens/emergency_help_screen.dart';
@@ -124,6 +125,21 @@ abstract final class AppRoutes {
           controller: controller,
           authController: authController,
           category: category,
+        ),
+      ),
+    );
+  }
+
+  static Future<void> openAnnouncements(
+    BuildContext context, {
+    required CommunityController controller,
+    required AuthController authController,
+  }) {
+    return Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => AnnouncementsScreen(
+          controller: controller,
+          authController: authController,
         ),
       ),
     );
