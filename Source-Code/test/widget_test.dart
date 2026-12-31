@@ -512,12 +512,22 @@ void main() {
     expect(find.text('General Maintenance'), findsOneWidget);
     expect(find.text('Add Provider'), findsNothing);
 
-    // Tapping Plumbing card opens its filtered provider list.
+    // Tapping Plumbing card opens dedicated CategoryProvidersScreen.
     await tester.tap(find.text('Plumbing'));
     await tester.pumpAndSettle();
     expect(find.text('Plumbing (2)'), findsOneWidget);
     expect(find.text('Fictional Profile'), findsWidgets);
     expect(find.text('Karthik Subramanian'), findsOneWidget);
+    expect(find.text('Muruganandam P'), findsOneWidget);
+    expect(find.text('Mon - Sat, 8:00 AM - 7:00 PM'), findsOneWidget);
+    expect(find.text('Tue - Sun, 8:30 AM - 6:30 PM'), findsOneWidget);
+    expect(find.text('00000 00001'), findsOneWidget);
+    expect(find.text('00000 00002'), findsOneWidget);
+    expect(find.text('Call Now'), findsNWidgets(2));
+    expect(
+      find.text('Call Now stays disabled for inactive placeholder numbers (00000 000xx) until an administrator updates and verifies each contact number.'),
+      findsOneWidget,
+    );
     await tester.tap(find.text('Karthik Subramanian'));
     await tester.pumpAndSettle();
     expect(find.text('Provider Profile'), findsOneWidget);
@@ -525,6 +535,7 @@ void main() {
     expect(find.text('00000 00001'), findsOneWidget);
     expect(find.text('Inactive'), findsOneWidget);
     expect(find.text('Copy'), findsNothing);
+    expect(find.text('Call Now (Pending Verification)'), findsOneWidget);
 
     await tester.scrollUntilVisible(
       find.text('Ratings & Reviews'),
@@ -542,5 +553,47 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('1 resident review(s)'), findsOneWidget);
     expect(find.text('Edit My Review'), findsOneWidget);
+  });
+
+  testWidgets('Verified provider enables active Call Now sheet', (tester) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final controller = seededController();
+    final firstPlumber =
+        controller.contacts.firstWhere((c) => c.category == 'Plumbing');
+    await controller.updateContact(
+      firstPlumber.copyWith(
+        phone: '98765 43210',
+        isFictional: false,
+        isVerified: true,
+        locationNote: 'Verified local plumber',
+      ),
+    );
+
+    await tester.pumpWidget(
+      ConnectaCommunityApp(
+        controller: controller,
+        authController: signedInAuth(UserRole.resident),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Contacts'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Plumbing'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Verified Contact Number'), findsOneWidget);
+    expect(find.text('98765 43210'), findsOneWidget);
+    expect(find.text('1 Verified'), findsOneWidget);
+
+    await tester.tap(find.text('Call Now').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Primary Verified Contact'), findsOneWidget);
+    expect(find.text('tel:9876543210'), findsOneWidget);
+    expect(find.text('Copy Number to Dial'), findsOneWidget);
   });
 }

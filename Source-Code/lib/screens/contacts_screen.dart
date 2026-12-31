@@ -9,6 +9,7 @@ import '../providers/auth_controller.dart';
 import '../providers/community_controller.dart';
 import '../routes/app_routes.dart';
 import '../theme/app_theme.dart';
+import '../widgets/call_now_sheet.dart';
 import '../widgets/call_portal_category_card.dart';
 import '../widgets/contact_card.dart';
 import '../widgets/contact_form_sheet.dart';
@@ -44,10 +45,12 @@ class _ContactsScreenState extends State<ContactsScreen> {
   }
 
   void _openCategory(String category) {
-    setState(() {
-      _selectedCategory = category;
-      _viewMode = _CallPortalView.providers;
-    });
+    AppRoutes.openCategoryProviders(
+      context,
+      controller: widget.controller,
+      authController: widget.authController,
+      category: category,
+    );
   }
 
   Future<void> _copyPhone(CommunityContact contact) async {
@@ -485,7 +488,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
                         crossAxisCount: 2,
                         mainAxisSpacing: 12,
                         crossAxisSpacing: 12,
-                        mainAxisExtent: 268,
+                        mainAxisExtent: 320,
                       ),
                       itemCount: contacts.length,
                       itemBuilder: (context, index) {
@@ -501,6 +504,10 @@ class _ContactsScreenState extends State<ContactsScreen> {
                             contactId: contact.id,
                           ),
                           onCopyPhone: () => _copyPhone(contact),
+                          onCallNow: () => CallNowSheet.show(
+                            context,
+                            contact: contact,
+                          ),
                           onEdit: perms.canAddOrEditContact
                               ? () => _editContact(contact)
                               : null,
@@ -527,6 +534,10 @@ class _ContactsScreenState extends State<ContactsScreen> {
                             contactId: contact.id,
                           ),
                           onCopyPhone: () => _copyPhone(contact),
+                          onCallNow: () => CallNowSheet.show(
+                            context,
+                            contact: contact,
+                          ),
                           onEdit: perms.canAddOrEditContact
                               ? () => _editContact(contact)
                               : null,

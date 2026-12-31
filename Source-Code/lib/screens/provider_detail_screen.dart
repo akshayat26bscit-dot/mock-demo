@@ -8,6 +8,7 @@ import '../providers/auth_controller.dart';
 import '../providers/community_controller.dart';
 import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
+import '../widgets/call_now_sheet.dart';
 import '../widgets/contact_form_sheet.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/fixed_location_banner.dart';
@@ -271,6 +272,7 @@ class ProviderDetailScreen extends StatelessWidget {
                       icon: Icons.phone_rounded,
                       children: [
                         Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Expanded(
                               child: Column(
@@ -279,9 +281,14 @@ class ProviderDetailScreen extends StatelessWidget {
                                   Text(
                                     isPlaceholder
                                         ? 'Inactive Placeholder Number'
-                                        : 'Verified Contact Number',
+                                        : (contact.hasVerifiedPhone
+                                            ? 'Verified Contact Number'
+                                            : 'Unverified Contact Number'),
                                     style: theme.textTheme.labelSmall?.copyWith(
-                                      color: colors.onSurfaceVariant,
+                                      color: contact.hasVerifiedPhone
+                                          ? AppTheme.verifiedGreen
+                                          : colors.onSurfaceVariant,
+                                      fontWeight: FontWeight.w700,
                                     ),
                                   ),
                                   const SizedBox(height: 3),
@@ -307,11 +314,15 @@ class ProviderDetailScreen extends StatelessWidget {
                               ),
                             ),
                             if (!isPlaceholder && contact.hasPhone)
-                              FilledButton.tonalIcon(
+                              IconButton(
+                                tooltip: 'Copy number',
                                 onPressed: () =>
                                     _copyVerifiedPhone(context, contact),
-                                icon: const Icon(Icons.copy_rounded, size: 16),
-                                label: const Text('Copy'),
+                                icon: Icon(
+                                  Icons.copy_rounded,
+                                  size: 20,
+                                  color: colors.primary,
+                                ),
                               )
                             else
                               Container(
@@ -332,6 +343,33 @@ class ProviderDetailScreen extends StatelessWidget {
                                 ),
                               ),
                           ],
+                        ),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton.icon(
+                            onPressed: contact.hasVerifiedPhone
+                                ? () => CallNowSheet.show(
+                                      context,
+                                      contact: contact,
+                                    )
+                                : null,
+                            style: FilledButton.styleFrom(
+                              backgroundColor: AppTheme.verifiedGreen,
+                              foregroundColor: Colors.white,
+                            ),
+                            icon: Icon(
+                              contact.hasVerifiedPhone
+                                  ? Icons.call_rounded
+                                  : Icons.phone_disabled_rounded,
+                              size: 18,
+                            ),
+                            label: Text(
+                              contact.hasVerifiedPhone
+                                  ? 'Call Now'
+                                  : 'Call Now (Pending Verification)',
+                            ),
+                          ),
                         ),
                       ],
                     ),

@@ -5,6 +5,7 @@ import '../providers/auth_controller.dart';
 import '../providers/community_controller.dart';
 import '../screens/admin_management_screen.dart';
 import '../screens/building_ownership_screen.dart';
+import '../screens/category_providers_screen.dart';
 import '../screens/provider_detail_screen.dart';
 import '../screens/rental_building_screen.dart';
 import '../screens/resident_detail_screen.dart';
@@ -103,6 +104,23 @@ abstract final class AppRoutes {
         builder: (_) => AdminManagementScreen(
           controller: controller,
           authController: authController,
+        ),
+      ),
+    );
+  }
+
+  static Future<void> openCategoryProviders(
+    BuildContext context, {
+    required CommunityController controller,
+    required AuthController authController,
+    required String category,
+  }) {
+    return Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => CategoryProvidersScreen(
+          controller: controller,
+          authController: authController,
+          category: category,
         ),
       ),
     );

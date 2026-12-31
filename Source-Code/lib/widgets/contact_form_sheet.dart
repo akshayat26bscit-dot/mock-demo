@@ -10,15 +10,18 @@ class ContactFormSheet extends StatefulWidget {
     super.key,
     required this.contactId,
     this.existing,
+    this.initialCategory,
   });
 
   final String contactId;
   final CommunityContact? existing;
+  final String? initialCategory;
 
   static Future<CommunityContact?> show(
     BuildContext context, {
     required String contactId,
     CommunityContact? existing,
+    String? initialCategory,
   }) {
     return showModalBottomSheet<CommunityContact>(
       context: context,
@@ -28,6 +31,7 @@ class ContactFormSheet extends StatefulWidget {
       builder: (_) => ContactFormSheet(
         contactId: contactId,
         existing: existing,
+        initialCategory: initialCategory,
       ),
     );
   }
@@ -69,7 +73,9 @@ class _ContactFormSheetState extends State<ContactFormSheet> {
     );
     _profileBioController =
         TextEditingController(text: existing?.profileBio ?? '');
-    _category = existing?.category ?? AppConstants.contactCategories.first;
+    _category = existing?.category ??
+        widget.initialCategory ??
+        AppConstants.contactCategories.first;
     _isEmergency = existing?.isEmergency ?? (_category == 'Security');
     _isVerified = existing?.isVerified ?? false;
   }

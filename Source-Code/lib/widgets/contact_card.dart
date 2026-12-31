@@ -3,12 +3,15 @@ import 'package:material_ui/material_ui.dart';
 import '../models/community_contact.dart';
 import '../models/provider_review.dart';
 import '../theme/app_theme.dart';
+import 'call_portal_category_card.dart';
+import 'star_rating_widgets.dart';
 
 class ContactCard extends StatelessWidget {
   const ContactCard({
     super.key,
     required this.contact,
     required this.onCopyPhone,
+    this.onCallNow,
     this.ratingSummary,
     this.onTap,
     this.onEdit,
@@ -17,55 +20,48 @@ class ContactCard extends StatelessWidget {
 
   final CommunityContact contact;
   final VoidCallback onCopyPhone;
+  final VoidCallback? onCallNow;
   final ProviderRatingSummary? ratingSummary;
   final VoidCallback? onTap;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
 
-  IconData _iconForCategory(String category) {
-    switch (category) {
-      case 'Plumbing':
-        return Icons.plumbing_rounded;
-      case 'Electrical':
-        return Icons.electrical_services_rounded;
-      case 'Water Supply':
-        return Icons.water_drop_rounded;
-      case 'Cleaning':
-        return Icons.cleaning_services_rounded;
-      case 'Security':
-        return Icons.security_rounded;
-      case 'Carpentry':
-        return Icons.carpenter_rounded;
-      default:
-        return Icons.handyman_rounded;
-    }
-  }
-
-  Color _accentForCategory(ColorScheme colors, String category) {
-    switch (category) {
-      case 'Plumbing':
-        return AppTheme.oceanBlue;
-      case 'Electrical':
-        return AppTheme.pinnedAmber;
-      case 'Water Supply':
-        return AppTheme.skyAccent;
-      case 'Cleaning':
-        return AppTheme.verifiedGreen;
-      case 'Security':
-        return AppTheme.emergencyRed;
-      case 'Carpentry':
-        return const Color(0xFF9A5B25);
-      default:
-        return colors.primary;
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final accent = _accentForCategory(colors, contact.category);
+    final accent = CallPortalCategoryCard.accentFor(contact.category);
     final isPlaceholder = contact.isInactivePlaceholder;
+    final hasVerifiedPhone = contact.hasVerifiedPhone;
+
+    final String contactLabel;
+    final Color contactAccent;
+    final IconData contactIcon;
+    if (hasVerifiedPhone) {
+      contactLabel = 'Verified Contact Number';
+      contactAccent = AppTheme.verifiedGreen;
+      contactIcon = Icons.verified_user_rounded;
+    } else if (isPlaceholder) {
+      contactLabel = 'Pending Verification · Inactive Placeholder';
+      contactAccent = colors.onSurfaceVariant;
+      contactIcon = Icons.phone_disabled_rounded;
+    } else {
+      contactLabel = 'Unverified Contact Number';
+      contactAccent = AppTheme.pinnedAmber;
+      contactIcon = Icons.phone_rounded;
+    }
+
+    final String ratingLabel;
+    final double ratingValue;
+    if (ratingSummary != null && ratingSummary!.hasAnyRating) {
+      ratingValue = ratingSummary!.averageRating;
+      ratingLabel = ratingSummary!.isShowingSampleOnly
+          ? '${ratingValue.toStringAsFixed(1)} · Sample Data'
+          : '${ratingValue.toStringAsFixed(1)} (${ratingSummary!.realReviewCount} ${ratingSummary!.realReviewCount == 1 ? 'review' : 'reviews'})';
+    } else {
+      ratingValue = 0;
+      ratingLabel = 'No ratings yet';
+    }
 
     return Container(
       decoration: BoxDecoration(
@@ -80,17 +76,17 @@ class ContactCard extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           child: Stack(
-        children: [
-          Positioned(
-            left: 0,
-            top: 0,
-            bottom: 0,
-            width: 5,
-            child: ColoredBox(color: accent),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(19, 14, 14, 14),
-            child: Column(
+            children: [
+              Positioned(
+                left: 0,
+                top: 0,
+                bottom: 0,
+                width: 5,
+                child: ColoredBox(color: accent),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(19, 14, 14, 14),
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -105,7 +101,7 @@ class ContactCard extends StatelessWidget {
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Icon(
-                            _iconForCategory(contact.category),
+                            CallPortalCategoryCard.iconFor(contact.category),
                             color: accent,
                           ),
                         ),
@@ -232,158 +228,180 @@ class ContactCard extends StatelessWidget {
                               ),
                             ),
                           ),
-                        if (ratingSummary != null &&
-                            ratingSummary!.hasAnyRating)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 7,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color:
-                                  AppTheme.pinnedAmber.withValues(alpha: 0.14),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.star_rounded,
-                                  size: 12,
-                                  color: AppTheme.pinnedAmber,
-                                ),
-                                const SizedBox(width: 3),
-                                Text(
-                                  ratingSummary!.isShowingSampleOnly
-                                      ? '${ratingSummary!.averageRating.toStringAsFixed(1)} · Sample'
-                                      : '${ratingSummary!.averageRating.toStringAsFixed(1)} (${ratingSummary!.realReviewCount})',
-                                  style: const TextStyle(
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: AppTheme.pinnedAmber,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        if (contact.availability.isNotEmpty)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: colors.surfaceContainerHighest,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.schedule_rounded,
-                                  size: 12,
-                                  color: colors.onSurfaceVariant,
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  contact.availability,
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                    color: colors.onSurfaceVariant,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
                       ],
                     ),
-                    if (contact.locationNote.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.place_outlined,
-                            size: 14,
-                            color: colors.onSurfaceVariant,
-                          ),
-                          const SizedBox(width: 5),
-                          Expanded(
-                            child: Text(
-                              contact.locationNote,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: colors.onSurfaceVariant,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                    const SizedBox(height: 10),
-                    const Divider(height: 1),
                     const SizedBox(height: 8),
                     Row(
                       children: [
+                        StarRatingDisplay(rating: ratingValue, size: 16),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            ratingLabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: ratingValue > 0
+                                  ? AppTheme.pinnedAmber
+                                  : colors.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
                         Icon(
-                          isPlaceholder
-                              ? Icons.phone_disabled_rounded
-                              : Icons.phone_rounded,
-                          size: 16,
-                          color: isPlaceholder
-                              ? colors.onSurfaceVariant
-                              : accent,
+                          Icons.schedule_rounded,
+                          size: 14,
+                          color: colors.onSurfaceVariant,
                         ),
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            contact.hasPhone
-                                ? (isPlaceholder
-                                    ? '${contact.phone} · Inactive'
-                                    : (contact.alternatePhone.isEmpty
-                                        ? contact.phone
-                                        : '${contact.phone}  ·  ${contact.alternatePhone}'))
-                                : 'Contact details pending',
+                            contact.availability.isNotEmpty
+                                ? contact.availability
+                                : 'Schedule pending',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              fontWeight: isPlaceholder
-                                  ? FontWeight.w600
-                                  : FontWeight.w700,
-                              fontStyle: isPlaceholder
-                                  ? FontStyle.italic
-                                  : FontStyle.normal,
-                              color: isPlaceholder
-                                  ? colors.onSurfaceVariant
-                                  : colors.onSurface,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colors.onSurfaceVariant,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),
-                        if (!isPlaceholder && contact.hasPhone) ...[
-                          const SizedBox(width: 8),
-                          FilledButton.tonalIcon(
-                            onPressed: onCopyPhone,
-                            style: FilledButton.styleFrom(
-                              minimumSize: const Size(0, 34),
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 12),
-                              visualDensity: VisualDensity.compact,
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.place_outlined,
+                          size: 14,
+                          color: colors.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            !isPlaceholder && contact.locationNote.isNotEmpty
+                                ? contact.locationNote
+                                : (contact.serviceArea.isNotEmpty
+                                    ? contact.serviceArea
+                                    : 'Buildings 1-3 & Rental Building'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colors.onSurfaceVariant,
                             ),
-                            icon: const Icon(Icons.copy_rounded, size: 15),
-                            label: const Text('Copy'),
                           ),
-                        ] else if (onTap != null) ...[
-                          const SizedBox(width: 8),
-                          Text(
-                            'View Profile',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w800,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    const Divider(height: 1),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Icon(
+                          contactIcon,
+                          size: 18,
+                          color: contactAccent,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                contactLabel,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: contactAccent,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              Text(
+                                contact.hasPhone
+                                    ? (contact.alternatePhone.isEmpty
+                                        ? contact.phone
+                                        : '${contact.phone} · ${contact.alternatePhone}')
+                                    : 'Contact details pending',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  fontWeight: isPlaceholder
+                                      ? FontWeight.w600
+                                      : FontWeight.w800,
+                                  fontStyle: isPlaceholder
+                                      ? FontStyle.italic
+                                      : FontStyle.normal,
+                                  color: isPlaceholder
+                                      ? colors.onSurfaceVariant
+                                      : colors.onSurface,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (!isPlaceholder && contact.hasPhone)
+                          IconButton(
+                            tooltip: 'Copy number',
+                            visualDensity: VisualDensity.compact,
+                            onPressed: onCopyPhone,
+                            icon: Icon(
+                              Icons.copy_rounded,
+                              size: 18,
                               color: colors.primary,
                             ),
                           ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        if (onTap != null) ...[
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: onTap,
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size(0, 38),
+                                visualDensity: VisualDensity.compact,
+                              ),
+                              icon: const Icon(
+                                Icons.person_outline_rounded,
+                                size: 16,
+                              ),
+                              label: const Text('Profile'),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
                         ],
+                        Expanded(
+                          child: Tooltip(
+                            message: hasVerifiedPhone
+                                ? 'Call verified contact'
+                                : 'Awaiting verified contact number',
+                            child: FilledButton.icon(
+                              onPressed: hasVerifiedPhone ? onCallNow : null,
+                              style: FilledButton.styleFrom(
+                                backgroundColor: AppTheme.verifiedGreen,
+                                foregroundColor: Colors.white,
+                                minimumSize: const Size(0, 38),
+                                visualDensity: VisualDensity.compact,
+                              ),
+                              icon: Icon(
+                                hasVerifiedPhone
+                                    ? Icons.call_rounded
+                                    : Icons.phone_disabled_rounded,
+                                size: 16,
+                              ),
+                              label: const Text('Call Now'),
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                   ],
