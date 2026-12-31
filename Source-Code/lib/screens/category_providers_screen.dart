@@ -50,7 +50,7 @@ class _CategoryProvidersScreenState extends State<CategoryProvidersScreen> {
   }
 
   Future<void> _copyPhone(CommunityContact contact) async {
-    if (!contact.hasPhone || contact.isInactivePlaceholder) return;
+    if (!contact.hasVerifiedPhone) return;
     await Clipboard.setData(ClipboardData(text: contact.phone));
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -435,6 +435,8 @@ class _CategoryProvidersScreenState extends State<CategoryProvidersScreen> {
                                     contact: provider,
                                     ratingSummary: widget.controller
                                         .ratingSummaryForProvider(provider.id),
+                                    showUnverifiedPhone:
+                                        perms.canAddOrEditContact,
                                     onTap: () => AppRoutes.openProviderDetail(
                                       context,
                                       controller: widget.controller,
@@ -474,6 +476,8 @@ class _CategoryProvidersScreenState extends State<CategoryProvidersScreen> {
                                           .ratingSummaryForProvider(
                                         provider.id,
                                       ),
+                                      showUnverifiedPhone:
+                                          perms.canAddOrEditContact,
                                       onTap: () => AppRoutes.openProviderDetail(
                                         context,
                                         controller: widget.controller,

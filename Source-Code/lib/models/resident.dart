@@ -55,7 +55,7 @@ class Resident {
 
   bool get isCommitteeMember => role != 'Resident' && role != 'Security';
 
-  bool matchesQuery(String rawQuery) {
+  bool matchesQuery(String rawQuery, {bool includePrivateFields = true}) {
     final query = rawQuery.trim().toLowerCase();
     if (query.isEmpty) return true;
 
@@ -65,9 +65,9 @@ class Resident {
     final haystack = <String>[
       fullName,
       communityLocation,
-      phone,
-      altPhone,
-      email,
+      if (includePrivateFields) phone,
+      if (includePrivateFields) altPhone,
+      if (includePrivateFields) email,
       block,
       doorNumber,
       residencyType,
@@ -75,18 +75,21 @@ class Resident {
       occupation,
       bloodGroup,
       vehicleNumber,
-      emergencyContactName,
-      emergencyContactPhone,
-      notes,
+      if (includePrivateFields) emergencyContactName,
+      if (includePrivateFields) emergencyContactPhone,
+      if (includePrivateFields) notes,
     ].join(' ').toLowerCase();
 
-    final haystackDigits =
-        '$phone $altPhone $emergencyContactPhone'.replaceAll(RegExp(r'[^0-9]'), '');
+    final haystackDigits = includePrivateFields
+        ? '$phone $altPhone $emergencyContactPhone'
+            .replaceAll(RegExp(r'[^0-9]'), '')
+        : '';
 
     for (final token in tokens) {
       final matchesText = haystack.contains(token);
       final tokenDigits = token.replaceAll(RegExp(r'[^0-9]'), '');
-      final matchesDigits = tokenDigits.length >= 3 &&
+      final matchesDigits = includePrivateFields &&
+          tokenDigits.length >= 3 &&
           digitsOnlyQuery.isNotEmpty &&
           haystackDigits.contains(tokenDigits);
       if (!matchesText && !matchesDigits) {

@@ -44,6 +44,27 @@ abstract final class Validators {
     return null;
   }
 
+  static bool isPlaceholderDigits(String digits) {
+    return digits.isEmpty ||
+        digits.startsWith('00000') ||
+        RegExp(r'^(\d)\1+$').hasMatch(digits);
+  }
+
+  static String? verifiedProviderPhone(String? value) {
+    final trimmed = (value ?? '').trim();
+    if (trimmed.isEmpty) {
+      return 'Enter a real provider phone number before verifying.';
+    }
+    final digits = trimmed.replaceAll(RegExp(r'[^0-9]'), '');
+    if (isPlaceholderDigits(digits)) {
+      return 'Replace the placeholder number (00000...) with a real number to verify.';
+    }
+    if (digits.length < 10 || digits.length > 13) {
+      return 'Enter a valid 10 to 13 digit provider phone number.';
+    }
+    return null;
+  }
+
   static String? email(String? value) {
     final trimmed = (value ?? '').trim();
     if (trimmed.isEmpty) return null;

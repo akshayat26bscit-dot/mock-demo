@@ -348,6 +348,8 @@ class DashboardScreen extends StatelessWidget {
                             controller: controller,
                             authController: authController,
                             recent: recent,
+                            canViewPhone: authController
+                                .permissions.canAccessAdminManagement,
                             onOpenDirectory: onOpenDirectory,
                             onCopyPhone: (name, phone) =>
                                 _copyPhone(context, name, phone),
@@ -360,6 +362,8 @@ class DashboardScreen extends StatelessWidget {
                             controller: controller,
                             authController: authController,
                             favorites: favorites,
+                            canViewPhone: authController
+                                .permissions.canAccessAdminManagement,
                             onOpenDirectory: onOpenDirectory,
                             onCopyPhone: (name, phone) =>
                                 _copyPhone(context, name, phone),
@@ -373,6 +377,8 @@ class DashboardScreen extends StatelessWidget {
                         controller: controller,
                         authController: authController,
                         favorites: favorites,
+                        canViewPhone: authController
+                            .permissions.canAccessAdminManagement,
                         onOpenDirectory: onOpenDirectory,
                         onCopyPhone: (name, phone) =>
                             _copyPhone(context, name, phone),
@@ -383,6 +389,8 @@ class DashboardScreen extends StatelessWidget {
                       controller: controller,
                       authController: authController,
                       recent: recent,
+                      canViewPhone:
+                          authController.permissions.canAccessAdminManagement,
                       onOpenDirectory: onOpenDirectory,
                       onCopyPhone: (name, phone) =>
                           _copyPhone(context, name, phone),
@@ -702,6 +710,7 @@ class _PinnedSection extends StatelessWidget {
     required this.controller,
     required this.authController,
     required this.favorites,
+    required this.canViewPhone,
     required this.onOpenDirectory,
     required this.onCopyPhone,
   });
@@ -709,6 +718,7 @@ class _PinnedSection extends StatelessWidget {
   final CommunityController controller;
   final AuthController authController;
   final List<Resident> favorites;
+  final bool canViewPhone;
   final VoidCallback onOpenDirectory;
   final void Function(String name, String phone) onCopyPhone;
 
@@ -751,6 +761,7 @@ class _PinnedSection extends StatelessWidget {
                   child: ResidentCard(
                     resident: resident,
                     compact: true,
+                    canViewPhone: canViewPhone,
                     onTap: () => AppRoutes.openResidentDetail(
                       context,
                       controller: controller,
@@ -774,6 +785,7 @@ class _RecentSection extends StatelessWidget {
     required this.controller,
     required this.authController,
     required this.recent,
+    required this.canViewPhone,
     required this.onOpenDirectory,
     required this.onCopyPhone,
   });
@@ -781,6 +793,7 @@ class _RecentSection extends StatelessWidget {
   final CommunityController controller;
   final AuthController authController;
   final List<Resident> recent;
+  final bool canViewPhone;
   final VoidCallback onOpenDirectory;
   final void Function(String name, String phone) onCopyPhone;
 
@@ -820,6 +833,7 @@ class _RecentSection extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: 10),
                   child: ResidentCard(
                     resident: resident,
+                    canViewPhone: canViewPhone,
                     onTap: () => AppRoutes.openResidentDetail(
                       context,
                       controller: controller,

@@ -11,6 +11,7 @@ class ResidentCard extends StatelessWidget {
     required this.onTap,
     required this.onToggleFavorite,
     required this.onCopyPhone,
+    this.canViewPhone = false,
     this.compact = false,
   });
 
@@ -18,6 +19,7 @@ class ResidentCard extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onToggleFavorite;
   final VoidCallback onCopyPhone;
+  final bool canViewPhone;
   final bool compact;
 
   @override
@@ -148,19 +150,32 @@ class ResidentCard extends StatelessWidget {
                           Row(
                             children: [
                               Icon(
-                                Icons.phone_rounded,
+                                canViewPhone
+                                    ? Icons.phone_rounded
+                                    : Icons.lock_outline_rounded,
                                 size: 14,
-                                color: colors.primary,
+                                color: canViewPhone
+                                    ? colors.primary
+                                    : colors.onSurfaceVariant,
                               ),
                               const SizedBox(width: 5),
                               Expanded(
                                 child: Text(
-                                  resident.phone,
+                                  canViewPhone
+                                      ? resident.phone
+                                      : 'Phone private',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: theme.textTheme.bodySmall?.copyWith(
-                                    color: colors.onSurface,
-                                    fontWeight: FontWeight.w700,
+                                    color: canViewPhone
+                                        ? colors.onSurface
+                                        : colors.onSurfaceVariant,
+                                    fontWeight: canViewPhone
+                                        ? FontWeight.w700
+                                        : FontWeight.w500,
+                                    fontStyle: canViewPhone
+                                        ? FontStyle.normal
+                                        : FontStyle.italic,
                                   ),
                                 ),
                               ),
@@ -242,20 +257,21 @@ class ResidentCard extends StatelessWidget {
                           ),
                         ),
                       ),
-                      FilledButton.tonalIcon(
-                        onPressed: onCopyPhone,
-                        style: FilledButton.styleFrom(
-                          minimumSize: const Size(0, 32),
-                          padding: const EdgeInsets.symmetric(horizontal: 10),
-                          visualDensity: VisualDensity.compact,
-                          textStyle: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
+                      if (canViewPhone)
+                        FilledButton.tonalIcon(
+                          onPressed: onCopyPhone,
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(0, 32),
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            visualDensity: VisualDensity.compact,
+                            textStyle: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
+                          icon: const Icon(Icons.copy_rounded, size: 14),
+                          label: const Text('Copy'),
                         ),
-                        icon: const Icon(Icons.copy_rounded, size: 14),
-                        label: const Text('Copy'),
-                      ),
                     ],
                   ),
                 ],

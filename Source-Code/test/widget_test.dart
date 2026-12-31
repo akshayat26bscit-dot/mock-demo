@@ -596,4 +596,75 @@ void main() {
     expect(find.text('tel:9876543210'), findsOneWidget);
     expect(find.text('Copy Number to Dial'), findsOneWidget);
   });
+
+  testWidgets('hides resident, rental, and unverified provider personal phones from residents', (tester) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final controller = seededController();
+    final sampleResident = controller.residents.first;
+    final r1 = controller.rentalHouseByCode('R-1')!;
+    await controller.saveRentalHouse(
+      r1.copyWith(
+        tenantName: 'Entered Family R1',
+        phone: '90000 55999',
+        familyCount: 3,
+      ),
+    );
+    final firstPlumber =
+        controller.contacts.firstWhere((c) => c.category == 'Plumbing');
+    await controller.updateContact(
+      firstPlumber.copyWith(
+        phone: '98765 11111',
+        isFictional: false,
+        isVerified: false,
+      ),
+    );
+
+    await tester.pumpWidget(
+      ConnectaCommunityApp(
+        controller: controller,
+        authController: signedInAuth(UserRole.resident),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Home dashboard never shows personal phones or copy buttons to residents.
+    expect(find.text(sampleResident.phone), findsNothing);
+    expect(find.text('Phone private'), findsWidgets);
+    expect(find.text('Copy'), findsNothing);
+
+    // Rental Building hides tenant personal phones from residents.
+    await tester.tap(find.text('Rental Building (6 Houses)'));
+    await tester.pumpAndSettle();
+    expect(find.text('90000 55999'), findsNothing);
+    expect(find.text('Personal phone private'), findsWidgets);
+
+    // Navigate back Home, open Directory Member Records and ResidentDetailScreen.
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Open Directory'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Member Records'));
+    await tester.pumpAndSettle();
+    expect(find.text(sampleResident.phone), findsNothing);
+    expect(find.text('Copy'), findsNothing);
+    await tester.tap(find.text(sampleResident.fullName).first);
+    await tester.pumpAndSettle();
+    expect(find.text(sampleResident.phone), findsNothing);
+    expect(find.text('Copy Phone'), findsNothing);
+    expect(find.text('Personal Contact Private'), findsOneWidget);
+
+    // Unverified real provider phone stays hidden from residents with Call Now disabled.
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Contacts'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Plumbing'));
+    await tester.pumpAndSettle();
+    expect(find.text('98765 11111'), findsNothing);
+    expect(find.text('Pending admin verification'), findsOneWidget);
+  });
 }

@@ -13,6 +13,7 @@ class ContactCard extends StatelessWidget {
     required this.onCopyPhone,
     this.onCallNow,
     this.ratingSummary,
+    this.showUnverifiedPhone = false,
     this.onTap,
     this.onEdit,
     this.onDelete,
@@ -22,6 +23,7 @@ class ContactCard extends StatelessWidget {
   final VoidCallback onCopyPhone;
   final VoidCallback? onCallNow;
   final ProviderRatingSummary? ratingSummary;
+  final bool showUnverifiedPhone;
   final VoidCallback? onTap;
   final VoidCallback? onEdit;
   final VoidCallback? onDelete;
@@ -33,6 +35,8 @@ class ContactCard extends StatelessWidget {
     final accent = CallPortalCategoryCard.accentFor(contact.category);
     final isPlaceholder = contact.isInactivePlaceholder;
     final hasVerifiedPhone = contact.hasVerifiedPhone;
+    final canDisplayPhone =
+        hasVerifiedPhone || isPlaceholder || showUnverifiedPhone;
 
     final String contactLabel;
     final Color contactAccent;
@@ -324,29 +328,35 @@ class ContactCard extends StatelessWidget {
                                 ),
                               ),
                               Text(
-                                contact.hasPhone
+                                hasVerifiedPhone
                                     ? (contact.alternatePhone.isEmpty
                                         ? contact.phone
                                         : '${contact.phone} · ${contact.alternatePhone}')
-                                    : 'Contact details pending',
+                                    : isPlaceholder
+                                        ? (contact.hasPhone
+                                            ? contact.phone
+                                            : 'Contact details pending')
+                                        : (canDisplayPhone && contact.hasPhone
+                                            ? contact.phone
+                                            : 'Pending admin verification'),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: theme.textTheme.bodyMedium?.copyWith(
-                                  fontWeight: isPlaceholder
-                                      ? FontWeight.w600
-                                      : FontWeight.w800,
-                                  fontStyle: isPlaceholder
-                                      ? FontStyle.italic
-                                      : FontStyle.normal,
-                                  color: isPlaceholder
-                                      ? colors.onSurfaceVariant
-                                      : colors.onSurface,
+                                  fontWeight: hasVerifiedPhone
+                                      ? FontWeight.w800
+                                      : FontWeight.w600,
+                                  fontStyle: hasVerifiedPhone
+                                      ? FontStyle.normal
+                                      : FontStyle.italic,
+                                  color: hasVerifiedPhone
+                                      ? colors.onSurface
+                                      : colors.onSurfaceVariant,
                                 ),
                               ),
                             ],
                           ),
                         ),
-                        if (!isPlaceholder && contact.hasPhone)
+                        if (hasVerifiedPhone)
                           IconButton(
                             tooltip: 'Copy number',
                             visualDensity: VisualDensity.compact,

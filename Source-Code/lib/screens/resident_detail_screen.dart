@@ -99,39 +99,55 @@ class ResidentDetailScreen extends StatelessWidget {
             currentUser != null && perms.canEditResident(currentUser, resident);
         final canToggleStatus = perms.canVerifyOrToggleStatus;
         final canDelete = perms.canDeleteResident;
+        final canViewPersonalPhone = perms.canAccessAdminManagement;
 
         final contactCard = _DetailSection(
-          icon: Icons.contact_phone_rounded,
+          icon: canViewPersonalPhone
+              ? Icons.contact_phone_rounded
+              : Icons.privacy_tip_outlined,
           title: 'Contact Information',
-          children: [
-            _DetailRow(
-              icon: Icons.phone_rounded,
-              label: 'Primary Phone',
-              value: resident.phone,
-              onCopy: () =>
-                  _copyText(context, 'primary phone', resident.phone),
-            ),
-            if (resident.altPhone.isNotEmpty)
-              _DetailRow(
-                icon: Icons.phone_in_talk_rounded,
-                label: 'Alternate / Intercom',
-                value: resident.altPhone,
-                onCopy: () =>
-                    _copyText(context, 'alternate phone', resident.altPhone),
-              ),
-            if (resident.email.isNotEmpty)
-              _DetailRow(
-                icon: Icons.email_rounded,
-                label: 'Email',
-                value: resident.email,
-                onCopy: () =>
-                    _copyText(context, 'email address', resident.email),
-              ),
-          ],
+          children: canViewPersonalPhone
+              ? [
+                  _DetailRow(
+                    icon: Icons.phone_rounded,
+                    label: 'Primary Phone',
+                    value: resident.phone,
+                    onCopy: () =>
+                        _copyText(context, 'primary phone', resident.phone),
+                  ),
+                  if (resident.altPhone.isNotEmpty)
+                    _DetailRow(
+                      icon: Icons.phone_in_talk_rounded,
+                      label: 'Alternate / Intercom',
+                      value: resident.altPhone,
+                      onCopy: () => _copyText(
+                        context,
+                        'alternate phone',
+                        resident.altPhone,
+                      ),
+                    ),
+                  if (resident.email.isNotEmpty)
+                    _DetailRow(
+                      icon: Icons.email_rounded,
+                      label: 'Email',
+                      value: resident.email,
+                      onCopy: () =>
+                          _copyText(context, 'email address', resident.email),
+                    ),
+                ]
+              : [
+                  const _DetailRow(
+                    icon: Icons.lock_outline_rounded,
+                    label: 'Personal Contact Private',
+                    value:
+                        'Phone numbers for owners and residents are hidden. Use Call Portal for verified service providers.',
+                  ),
+                ],
         );
 
-        final emergencyCard = (resident.emergencyContactName.isNotEmpty ||
-                resident.emergencyContactPhone.isNotEmpty)
+        final emergencyCard = canViewPersonalPhone &&
+                (resident.emergencyContactName.isNotEmpty ||
+                    resident.emergencyContactPhone.isNotEmpty)
             ? _DetailSection(
                 icon: Icons.emergency_rounded,
                 iconColor: AppTheme.emergencyRed,
@@ -402,24 +418,28 @@ class ResidentDetailScreen extends StatelessWidget {
                                   runSpacing: 10,
                                   alignment: WrapAlignment.center,
                                   children: [
-                                    FilledButton.icon(
-                                      onPressed: () => _copyText(
-                                        context,
-                                        'phone number',
-                                        resident.phone,
+                                    if (canViewPersonalPhone)
+                                      FilledButton.icon(
+                                        onPressed: () => _copyText(
+                                          context,
+                                          'phone number',
+                                          resident.phone,
+                                        ),
+                                        style: FilledButton.styleFrom(
+                                          backgroundColor: Colors.white,
+                                          foregroundColor: AppTheme.royalBlue,
+                                        ),
+                                        icon: const Icon(Icons.copy_rounded),
+                                        label: const Text('Copy Phone'),
                                       ),
-                                      style: FilledButton.styleFrom(
-                                        backgroundColor: Colors.white,
-                                        foregroundColor: AppTheme.royalBlue,
-                                      ),
-                                      icon: const Icon(Icons.copy_rounded),
-                                      label: const Text('Copy Phone'),
-                                    ),
                                     OutlinedButton.icon(
                                       onPressed: () => _copyText(
                                         context,
                                         'contact card',
-                                        Formatters.residentShareCard(resident),
+                                        Formatters.residentShareCard(
+                                          resident,
+                                          includePhones: canViewPersonalPhone,
+                                        ),
                                       ),
                                       style: OutlinedButton.styleFrom(
                                         foregroundColor: Colors.white,

@@ -40,18 +40,21 @@ abstract final class Formatters {
     return '$day $month ${date.year}, $hour12:$minute $period';
   }
 
-  static String residentShareCard(Resident resident) {
+  static String residentShareCard(
+    Resident resident, {
+    bool includePhones = true,
+  }) {
     final lines = <String>[
       '${AppConstants.appName} (${AppConstants.location})',
       'Name: ${resident.fullName}',
       'Unit: ${resident.unitLabel}',
       'Type / Role: ${resident.residencyType} · ${resident.role}',
-      'Phone: ${resident.phone}',
+      if (includePhones) 'Phone: ${resident.phone}',
     ];
-    if (resident.altPhone.isNotEmpty) {
+    if (includePhones && resident.altPhone.isNotEmpty) {
       lines.add('Alt Phone: ${resident.altPhone}');
     }
-    if (resident.email.isNotEmpty) {
+    if (includePhones && resident.email.isNotEmpty) {
       lines.add('Email: ${resident.email}');
     }
     if (resident.occupation.isNotEmpty) {
@@ -64,8 +67,9 @@ abstract final class Formatters {
     if (resident.vehicleNumber.isNotEmpty) {
       lines.add('Vehicle: ${resident.vehicleNumber}');
     }
-    if (resident.emergencyContactName.isNotEmpty ||
-        resident.emergencyContactPhone.isNotEmpty) {
+    if (includePhones &&
+        (resident.emergencyContactName.isNotEmpty ||
+            resident.emergencyContactPhone.isNotEmpty)) {
       final ec = [resident.emergencyContactName, resident.emergencyContactPhone]
           .where((part) => part.isNotEmpty)
           .join(' - ');

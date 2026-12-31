@@ -248,8 +248,9 @@ class _RentalBuildingScreenState extends State<RentalBuildingScreen> {
                               child: _RentalHouseCard(
                                 house: house,
                                 canManage: isAdmin,
+                                showPhone: isAdmin,
                                 onEdit: () => _editHouse(house),
-                                onCopyPhone: house.phone.isNotEmpty
+                                onCopyPhone: isAdmin && house.phone.isNotEmpty
                                     ? () =>
                                         _copyPhone(house.houseCode, house.phone)
                                     : null,
@@ -273,8 +274,9 @@ class _RentalBuildingScreenState extends State<RentalBuildingScreen> {
                               return _RentalHouseCard(
                                 house: house,
                                 canManage: isAdmin,
+                                showPhone: isAdmin,
                                 onEdit: () => _editHouse(house),
-                                onCopyPhone: house.phone.isNotEmpty
+                                onCopyPhone: isAdmin && house.phone.isNotEmpty
                                     ? () =>
                                         _copyPhone(house.houseCode, house.phone)
                                     : null,
@@ -298,12 +300,14 @@ class _RentalHouseCard extends StatelessWidget {
   const _RentalHouseCard({
     required this.house,
     required this.canManage,
+    required this.showPhone,
     required this.onEdit,
     this.onCopyPhone,
   });
 
   final RentalHouse house;
   final bool canManage;
+  final bool showPhone;
   final VoidCallback onEdit;
   final VoidCallback? onCopyPhone;
 
@@ -417,7 +421,7 @@ class _RentalHouseCard extends StatelessWidget {
                 fontWeight: FontWeight.w600,
               ),
             ),
-            if (house.phone.isNotEmpty) ...[
+            if (showPhone && house.phone.isNotEmpty) ...[
               const SizedBox(height: 4),
               Row(
                 children: [
@@ -445,6 +449,29 @@ class _RentalHouseCard extends StatelessWidget {
                         color: colors.primary,
                       ),
                     ),
+                ],
+              ),
+            ] else if (!showPhone) ...[
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  Icon(
+                    Icons.lock_outline_rounded,
+                    size: 14,
+                    color: colors.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 5),
+                  Expanded(
+                    child: Text(
+                      'Personal phone private',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                        fontStyle: FontStyle.italic,
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ],

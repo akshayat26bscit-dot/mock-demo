@@ -30,7 +30,7 @@ class ProviderDetailScreen extends StatelessWidget {
     BuildContext context,
     CommunityContact contact,
   ) async {
-    if (contact.isInactivePlaceholder) return;
+    if (!contact.hasVerifiedPhone) return;
     await Clipboard.setData(ClipboardData(text: contact.phone));
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -293,17 +293,25 @@ class ProviderDetailScreen extends StatelessWidget {
                                   ),
                                   const SizedBox(height: 3),
                                   Text(
-                                    contact.hasPhone
+                                    contact.hasVerifiedPhone
                                         ? contact.phone
-                                        : 'Not provided yet',
+                                        : isPlaceholder
+                                            ? (contact.hasPhone
+                                                ? contact.phone
+                                                : 'Not provided yet')
+                                            : (isAdmin && contact.hasPhone
+                                                ? contact.phone
+                                                : 'Pending admin verification'),
                                     style: theme.textTheme.titleMedium?.copyWith(
                                       fontWeight: FontWeight.w800,
-                                      color: isPlaceholder
-                                          ? colors.onSurfaceVariant
-                                          : colors.onSurface,
+                                      color: contact.hasVerifiedPhone
+                                          ? colors.onSurface
+                                          : colors.onSurfaceVariant,
                                     ),
                                   ),
-                                  if (contact.alternatePhone.isNotEmpty) ...[
+                                  if (contact.alternatePhone.isNotEmpty &&
+                                      (contact.hasVerifiedPhone ||
+                                          isAdmin)) ...[
                                     const SizedBox(height: 4),
                                     Text(
                                       'Alternate: ${contact.alternatePhone}',
@@ -313,7 +321,7 @@ class ProviderDetailScreen extends StatelessWidget {
                                 ],
                               ),
                             ),
-                            if (!isPlaceholder && contact.hasPhone)
+                            if (contact.hasVerifiedPhone)
                               IconButton(
                                 tooltip: 'Copy number',
                                 onPressed: () =>
@@ -335,7 +343,7 @@ class ProviderDetailScreen extends StatelessWidget {
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Text(
-                                  'Inactive',
+                                  isPlaceholder ? 'Inactive' : 'Unverified',
                                   style: theme.textTheme.labelSmall?.copyWith(
                                     color: colors.onSurfaceVariant,
                                     fontWeight: FontWeight.w800,

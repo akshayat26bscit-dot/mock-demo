@@ -95,20 +95,23 @@ class _ContactFormSheetState extends State<ContactFormSheet> {
 
   void _save() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
+    final phone = _phoneController.text.trim();
+    final canVerify = Validators.verifiedProviderPhone(phone) == null;
+    final verified = _isVerified && canVerify;
     final contact = CommunityContact(
       id: widget.existing?.id ?? widget.contactId,
       name: _nameController.text.trim(),
       category: _category,
       roleOrService: _roleController.text.trim(),
-      phone: _phoneController.text.trim(),
+      phone: phone,
       alternatePhone: _altPhoneController.text.trim(),
       availability: _availabilityController.text.trim(),
       locationNote: _locationController.text.trim(),
       serviceArea: _serviceAreaController.text.trim(),
       profileBio: _profileBioController.text.trim(),
       isEmergency: _isEmergency || _category == 'Security',
-      isVerified: _isVerified,
-      isFictional: _isVerified ? false : (widget.existing?.isFictional ?? false),
+      isVerified: verified,
+      isFictional: verified ? false : (widget.existing?.isFictional ?? false),
     );
     Navigator.of(context).pop(contact);
   }
@@ -189,11 +192,15 @@ class _ContactFormSheetState extends State<ContactFormSheet> {
               TextFormField(
                 controller: _phoneController,
                 keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(
-                  labelText: 'Primary Phone (optional if pending)',
-                  prefixIcon: Icon(Icons.phone_outlined),
+                decoration: InputDecoration(
+                  labelText: _isVerified
+                      ? 'Verified Provider Phone *'
+                      : 'Primary Phone (optional if pending)',
+                  prefixIcon: const Icon(Icons.phone_outlined),
                 ),
-                validator: (value) => Validators.phone(value, required: false),
+                validator: (value) => _isVerified
+                    ? Validators.verifiedProviderPhone(value)
+                    : Validators.phone(value, required: false),
               ),
               const SizedBox(height: 12),
               TextFormField(
@@ -203,7 +210,14 @@ class _ContactFormSheetState extends State<ContactFormSheet> {
                   labelText: 'Alternate Phone (optional)',
                   prefixIcon: Icon(Icons.phone_in_talk_outlined),
                 ),
-                validator: (value) => Validators.phone(value, required: false),
+                validator: (value) {
+                  final trimmed = (value ?? '').trim();
+                  if (trimmed.isEmpty) return null;
+                  if (_isVerified) {
+                    return Validators.verifiedProviderPhone(trimmed);
+                  }
+                  return Validators.phone(trimmed, required: false);
+                },
               ),
               const SizedBox(height: 12),
               TextFormField(
@@ -244,10 +258,13 @@ class _ContactFormSheetState extends State<ContactFormSheet> {
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Verified real provider contact'),
                 subtitle: const Text(
-                  'Turns off Fictional Profile status and enables live phone copy',
+                  'Requires a real 10-13 digit number (not 00000 placeholder) and enables Call Now for residents',
                 ),
                 value: _isVerified,
-                onChanged: (val) => setState(() => _isVerified = val),
+                onChanged: (val) {
+                  setState(() => _isVerified = val);
+                  _formKey.currentState?.validate();
+                },
               ),
               const SizedBox(height: 8),
               SwitchListTile(

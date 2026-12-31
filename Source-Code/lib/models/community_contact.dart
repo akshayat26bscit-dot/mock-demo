@@ -1,4 +1,5 @@
 import '../core/app_constants.dart';
+import '../utils/validators.dart';
 
 class CommunityContact {
   const CommunityContact({
@@ -34,13 +35,19 @@ class CommunityContact {
 
   bool get hasPhone => phone.trim().isNotEmpty;
 
-  bool get isInactivePlaceholder {
-    if (isVerified) return false;
-    final digits = phone.replaceAll(RegExp(r'[^0-9]'), '');
-    return digits.isEmpty || digits.startsWith('00000');
+  String get _phoneDigits => phone.replaceAll(RegExp(r'[^0-9]'), '');
+
+  bool get isInactivePlaceholder =>
+      Validators.isPlaceholderDigits(_phoneDigits);
+
+  bool get isRealPhoneNumber {
+    final digits = _phoneDigits;
+    return !Validators.isPlaceholderDigits(digits) &&
+        digits.length >= 10 &&
+        digits.length <= 13;
   }
 
-  bool get hasVerifiedPhone => isVerified && hasPhone && !isInactivePlaceholder;
+  bool get hasVerifiedPhone => isVerified && hasPhone && isRealPhoneNumber;
 
   bool matchesQuery(String rawQuery) {
     final query = rawQuery.trim().toLowerCase();

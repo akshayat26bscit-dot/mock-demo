@@ -488,7 +488,8 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
     CommunityDirectoryEntry entry, {
     required UserRole viewerRole,
   }) {
-    final canCopy = entry.phone.isNotEmpty;
+    final canCopy =
+        viewerRole == UserRole.admin && entry.phone.isNotEmpty;
     return OfficialDirectoryCard(
       entry: entry,
       viewerRole: viewerRole,
@@ -506,7 +507,15 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
     required double hPad,
   }) {
     final filter = widget.controller.filter;
-    final residents = widget.controller.filteredResidents;
+    final isAdmin = widget.authController.permissions.canAccessAdminManagement;
+    final residents = widget.controller.filteredResidents
+        .where(
+          (r) => r.matchesQuery(
+            filter.query,
+            includePrivateFields: isAdmin,
+          ),
+        )
+        .toList();
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
@@ -524,8 +533,9 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
               onChanged: widget.controller.updateSearchQuery,
               textInputAction: TextInputAction.search,
               decoration: InputDecoration(
-                hintText:
-                    'Search name, door no., building, phone, blood group...',
+                hintText: isAdmin
+                    ? 'Search name, door no., building, phone, blood group...'
+                    : 'Search name, door no., building, blood group...',
                 prefixIcon: Icon(Icons.search_rounded, color: colors.primary),
                 suffixIcon: _searchController.text.isEmpty
                     ? null
@@ -794,8 +804,11 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
   }
 
   Widget _buildCard(Resident resident) {
+    final canViewPhone =
+        widget.authController.permissions.canAccessAdminManagement;
     return ResidentCard(
       resident: resident,
+      canViewPhone: canViewPhone,
       onTap: () => AppRoutes.openResidentDetail(
         context,
         controller: widget.controller,
