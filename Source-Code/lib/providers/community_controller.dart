@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/app_constants.dart';
 import '../models/community_contact.dart';
+import '../models/community_directory_entry.dart';
 import '../models/directory_filter.dart';
 import '../models/flat_ownership.dart';
 import '../models/rental_house.dart';
@@ -72,6 +73,21 @@ class CommunityController extends ChangeNotifier {
   int get vacantRentalCount => _rentalHouses.where((h) => h.isVacant).length;
   int get enteredRentalFamiliesCount =>
       _rentalHouses.where((h) => h.isOccupied && h.hasFamilyDetails).length;
+
+  List<CommunityDirectoryEntry> get officialDirectoryEntries =>
+      CommunityDirectoryEntry.buildOfficialDirectory(
+        ownershipRecords: _flatOwnership,
+        rentalHouses: _rentalHouses,
+      );
+
+  int get officialOwnerEntriesCount =>
+      _flatOwnership.where((r) => r.isSold).length;
+
+  int get officialRentalEntriesCount =>
+      _rentalHouses.where((h) => h.isOccupied).length;
+
+  int get enteredOfficialEntriesCount =>
+      officialDirectoryEntries.where((e) => e.hasActualDetails).length;
 
   RentalHouse? rentalHouseByCode(String code) {
     final target = code.trim().toUpperCase();

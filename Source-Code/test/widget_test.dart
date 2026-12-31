@@ -299,6 +299,9 @@ void main() {
     await tester.tap(find.text('Open Directory'));
     await tester.pumpAndSettle();
     expect(find.text('Community Directory'), findsOneWidget);
+    expect(find.text('Official (22)'), findsOneWidget);
+    await tester.tap(find.text('Member Records'));
+    await tester.pumpAndSettle();
     expect(find.byType(GridView), findsOneWidget);
 
     await tester.tap(find.text('Contacts'));
@@ -364,6 +367,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Community Directory'), findsOneWidget);
+    expect(find.text('Official (22)'), findsOneWidget);
+    expect(find.text('Owners (19)'), findsOneWidget);
+    expect(find.text('Rented (3)'), findsOneWidget);
+    await tester.tap(find.text('Member Records'));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).first, 'Kavitha');
     await tester.pumpAndSettle();
 
@@ -380,6 +388,41 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('School Principal'), findsOneWidget);
+  });
+
+  testWidgets('shows official 19 owners + 3 rented families directory with resident privacy', (tester) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      ConnectaCommunityApp(
+        controller: seededController(),
+        authController: signedInAuth(UserRole.resident),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Open Directory'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Official (22)'), findsOneWidget);
+    expect(find.text('Owners (19)'), findsOneWidget);
+    expect(find.text('Rented (3)'), findsOneWidget);
+    expect(find.text('Pending owner details'), findsWidgets);
+    expect(find.text('Building 1 · Flat A-101'), findsOneWidget);
+    expect(
+      find.text('Resident view: phone & private details hidden'),
+      findsWidgets,
+    );
+    expect(find.text('Enter Details'), findsNothing);
+
+    await tester.tap(find.text('Rented (3)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Rental Building · House R-1'), findsOneWidget);
+    expect(find.text('Rental Building · House R-3'), findsOneWidget);
+    expect(find.text('Pending family details'), findsWidgets);
   });
 
   testWidgets('opens Add Resident form and validates required inputs', (tester) async {

@@ -295,7 +295,7 @@ class _DesktopSidebarShell extends StatelessWidget {
         Icons.contacts_outlined,
         Icons.contacts_rounded,
         'Directory',
-        '${controller.totalResidents}',
+        '${controller.officialDirectoryEntries.length}',
       ),
       (
         Icons.call_outlined,
