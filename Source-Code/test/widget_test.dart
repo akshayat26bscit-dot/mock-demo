@@ -306,7 +306,7 @@ void main() {
 
     await tester.tap(find.text('Contacts'));
     await tester.pumpAndSettle();
-    expect(find.text('Essential Contacts'), findsOneWidget);
+    expect(find.text('Service Providers (36)'), findsOneWidget);
     expect(find.byType(GridView), findsOneWidget);
   });
 
@@ -476,5 +476,34 @@ void main() {
 
     expect(find.text('Please enter full name.'), findsOneWidget);
     expect(find.text('Please enter phone number.'), findsOneWidget);
+  });
+
+  testWidgets('displays 7 service categories totaling 36 providers', (tester) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      ConnectaCommunityApp(
+        controller: seededController(),
+        authController: signedInAuth(UserRole.resident),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Contacts'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Service Providers (36)'), findsOneWidget);
+    expect(find.text('All (36)'), findsOneWidget);
+    expect(find.text('Plumbing (2)'), findsOneWidget);
+    expect(find.text('Electrical (5)'), findsOneWidget);
+    expect(find.text('Water Supply (4)'), findsOneWidget);
+    expect(find.text('Cleaning (10)'), findsOneWidget);
+    expect(find.text('Security (6)'), findsOneWidget);
+    expect(find.text('Carpentry (4)'), findsOneWidget);
+    expect(find.text('General Maintenance (5)'), findsOneWidget);
+    expect(find.text('Add Provider'), findsNothing);
   });
 }

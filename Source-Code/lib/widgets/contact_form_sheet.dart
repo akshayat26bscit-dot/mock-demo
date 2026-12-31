@@ -62,7 +62,7 @@ class _ContactFormSheetState extends State<ContactFormSheet> {
     _locationController =
         TextEditingController(text: existing?.locationNote ?? '');
     _category = existing?.category ?? AppConstants.contactCategories.first;
-    _isEmergency = existing?.isEmergency ?? (_category == 'Emergency');
+    _isEmergency = existing?.isEmergency ?? (_category == 'Security');
   }
 
   @override
@@ -87,7 +87,7 @@ class _ContactFormSheetState extends State<ContactFormSheet> {
       alternatePhone: _altPhoneController.text.trim(),
       availability: _availabilityController.text.trim(),
       locationNote: _locationController.text.trim(),
-      isEmergency: _isEmergency || _category == 'Emergency',
+      isEmergency: _isEmergency || _category == 'Security',
     );
     Navigator.of(context).pop(contact);
   }
@@ -149,7 +149,7 @@ class _ContactFormSheetState extends State<ContactFormSheet> {
                   if (value == null) return;
                   setState(() {
                     _category = value;
-                    if (value == 'Emergency') _isEmergency = true;
+                    if (value == 'Security') _isEmergency = true;
                   });
                 },
               ),
@@ -169,10 +169,10 @@ class _ContactFormSheetState extends State<ContactFormSheet> {
                 controller: _phoneController,
                 keyboardType: TextInputType.phone,
                 decoration: const InputDecoration(
-                  labelText: 'Primary Phone *',
+                  labelText: 'Primary Phone (optional if pending)',
                   prefixIcon: Icon(Icons.phone_outlined),
                 ),
-                validator: (value) => Validators.phone(value),
+                validator: (value) => Validators.phone(value, required: false),
               ),
               const SizedBox(height: 12),
               TextFormField(
@@ -203,10 +203,10 @@ class _ContactFormSheetState extends State<ContactFormSheet> {
               const SizedBox(height: 8),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Pin as emergency contact'),
-                subtitle: const Text('Shows at the top of the contacts list'),
-                value: _isEmergency || _category == 'Emergency',
-                onChanged: _category == 'Emergency'
+                title: const Text('Pin as priority / security contact'),
+                subtitle: const Text('Shows at the top of the services list'),
+                value: _isEmergency || _category == 'Security',
+                onChanged: _category == 'Security'
                     ? null
                     : (val) => setState(() => _isEmergency = val),
               ),

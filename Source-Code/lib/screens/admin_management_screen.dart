@@ -395,7 +395,9 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
                     _AdminSection(
                       icon: Icons.handyman_rounded,
                       title: 'Service Providers',
-                      subtitle: '${widget.controller.contacts.length} records',
+                      subtitle:
+                          '${widget.controller.contacts.length} records · '
+                          '${AppConstants.contactCategories.length} categories',
                       trailing: FilledButton.icon(
                         onPressed: () => _addOrEditServiceProvider(),
                         icon: const Icon(Icons.add_call, size: 17),
@@ -433,7 +435,9 @@ class _AdminManagementScreenState extends State<AdminManagementScreen> {
                                       ),
                                     ),
                                     subtitle: Text(
-                                      '${c.category} · ${c.phone}',
+                                      c.hasPhone
+                                          ? '${c.category} · ${c.phone}'
+                                          : '${c.category} · Contact pending',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                     ),

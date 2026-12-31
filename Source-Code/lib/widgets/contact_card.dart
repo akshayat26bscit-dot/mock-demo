@@ -19,14 +19,18 @@ class ContactCard extends StatelessWidget {
 
   IconData _iconForCategory(String category) {
     switch (category) {
-      case 'Emergency':
-        return Icons.emergency_rounded;
-      case 'Medical':
-        return Icons.local_hospital_rounded;
-      case 'Committee':
-        return Icons.groups_rounded;
-      case 'Utilities':
+      case 'Plumbing':
+        return Icons.plumbing_rounded;
+      case 'Electrical':
+        return Icons.electrical_services_rounded;
+      case 'Water Supply':
         return Icons.water_drop_rounded;
+      case 'Cleaning':
+        return Icons.cleaning_services_rounded;
+      case 'Security':
+        return Icons.security_rounded;
+      case 'Carpentry':
+        return Icons.carpenter_rounded;
       default:
         return Icons.handyman_rounded;
     }
@@ -34,16 +38,20 @@ class ContactCard extends StatelessWidget {
 
   Color _accentForCategory(ColorScheme colors, String category) {
     switch (category) {
-      case 'Emergency':
-        return AppTheme.emergencyRed;
-      case 'Medical':
-        return AppTheme.medicalRose;
-      case 'Committee':
-        return colors.primary;
-      case 'Utilities':
+      case 'Plumbing':
         return AppTheme.oceanBlue;
-      default:
+      case 'Electrical':
         return AppTheme.pinnedAmber;
+      case 'Water Supply':
+        return AppTheme.skyAccent;
+      case 'Cleaning':
+        return AppTheme.verifiedGreen;
+      case 'Security':
+        return AppTheme.emergencyRed;
+      case 'Carpentry':
+        return const Color(0xFF9A5B25);
+      default:
+        return colors.primary;
     }
   }
 
@@ -234,31 +242,52 @@ class ContactCard extends StatelessWidget {
                     const SizedBox(height: 8),
                     Row(
                       children: [
-                        Icon(Icons.phone_rounded, size: 16, color: accent),
+                        Icon(
+                          contact.hasPhone
+                              ? Icons.phone_rounded
+                              : Icons.pending_outlined,
+                          size: 16,
+                          color: contact.hasPhone
+                              ? accent
+                              : colors.onSurfaceVariant,
+                        ),
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            contact.alternatePhone.isEmpty
-                                ? contact.phone
-                                : '${contact.phone}  ·  ${contact.alternatePhone}',
+                            contact.hasPhone
+                                ? (contact.alternatePhone.isEmpty
+                                    ? contact.phone
+                                    : '${contact.phone}  ·  ${contact.alternatePhone}')
+                                : 'Contact details pending',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
+                              fontWeight: contact.hasPhone
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                              fontStyle: contact.hasPhone
+                                  ? FontStyle.normal
+                                  : FontStyle.italic,
+                              color: contact.hasPhone
+                                  ? colors.onSurface
+                                  : colors.onSurfaceVariant,
                             ),
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        FilledButton.tonalIcon(
-                          onPressed: onCopyPhone,
-                          style: FilledButton.styleFrom(
-                            minimumSize: const Size(0, 34),
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                            visualDensity: VisualDensity.compact,
+                        if (contact.hasPhone) ...[
+                          const SizedBox(width: 8),
+                          FilledButton.tonalIcon(
+                            onPressed: onCopyPhone,
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size(0, 34),
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 12),
+                              visualDensity: VisualDensity.compact,
+                            ),
+                            icon: const Icon(Icons.copy_rounded, size: 15),
+                            label: const Text('Copy'),
                           ),
-                          icon: const Icon(Icons.copy_rounded, size: 15),
-                          label: const Text('Copy'),
-                        ),
+                        ],
                       ],
                     ),
                   ],

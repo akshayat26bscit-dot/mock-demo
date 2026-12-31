@@ -72,7 +72,7 @@ void main() {
       expect(parsed.unitLabel, original.unitLabel);
 
       expect(Resident.fromJson(<String, dynamic>{'fullName': 'Only Name'}), isNull);
-      expect(CommunityContact.fromJson(<String, dynamic>{'name': 'Missing Phone'}), isNull);
+      expect(CommunityContact.fromJson(<String, dynamic>{'phone': '90000 00001'}), isNull);
     });
 
     test('matches multi-token and digit-based searches', () {

@@ -48,6 +48,8 @@ class DirectoryStorage {
   Future<LoadedDirectoryData> load() async {
     final prefs = await SharedPreferences.getInstance();
     final isSeeded = prefs.getBool(AppConstants.storageSeededKey) ?? false;
+    final isServices36Seeded =
+        prefs.getBool(AppConstants.storageServices36SeededKey) ?? false;
 
     List<Resident> residents;
     List<CommunityContact> contacts;
@@ -58,13 +60,20 @@ class DirectoryStorage {
       await saveResidents(residents);
       await saveContacts(contacts);
       await prefs.setBool(AppConstants.storageSeededKey, true);
+      await prefs.setBool(AppConstants.storageServices36SeededKey, true);
     } else {
       residents = _decodeResidents(
         prefs.getString(AppConstants.storageResidentsKey),
       );
-      contacts = _decodeContacts(
-        prefs.getString(AppConstants.storageContactsKey),
-      );
+      if (!isServices36Seeded) {
+        contacts = SeedData.initialContacts();
+        await saveContacts(contacts);
+        await prefs.setBool(AppConstants.storageServices36SeededKey, true);
+      } else {
+        contacts = _decodeContacts(
+          prefs.getString(AppConstants.storageContactsKey),
+        );
+      }
     }
 
     final rawTheme = prefs.getString(AppConstants.storageThemeModeKey);
@@ -174,6 +183,7 @@ class DirectoryStorage {
     );
     await prefs.setString(AppConstants.storageContactsKey, encoded);
     await prefs.setBool(AppConstants.storageSeededKey, true);
+    await prefs.setBool(AppConstants.storageServices36SeededKey, true);
   }
 
   Future<void> saveThemeMode(ThemeMode themeMode) async {

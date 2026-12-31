@@ -25,6 +25,7 @@ abstract final class AppConstants {
   static const String storageOwnershipSeededKey = 'connecta_ownership_seeded_v1';
   static const String storageRentalHousesKey = 'connecta_rental_houses_v1';
   static const String storageRentalsSeededKey = 'connecta_rentals_seeded_v1';
+  static const String storageServices36SeededKey = 'connecta_services_36_seeded_v1';
   static const String storageUsersKey = 'connecta_users_v1';
   static const String storageAuthSeededKey = 'connecta_auth_seeded_v1';
   static const String storageSessionUserIdKey = 'connecta_session_uid_v1';
@@ -70,11 +71,13 @@ abstract final class AppConstants {
   ];
 
   static const List<String> contactCategories = [
-    'Emergency',
-    'Committee',
-    'Medical',
-    'Utilities',
-    'Maintenance',
+    'Plumbing',
+    'Electrical',
+    'Water Supply',
+    'Cleaning',
+    'Security',
+    'Carpentry',
+    'General Maintenance',
   ];
 
   static const double tabletBreakpoint = 720;

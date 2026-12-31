@@ -35,6 +35,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
   }
 
   Future<void> _copyPhone(CommunityContact contact) async {
+    if (!contact.hasPhone) return;
     await Clipboard.setData(ClipboardData(text: contact.phone));
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
@@ -114,6 +115,11 @@ class _ContactsScreenState extends State<ContactsScreen> {
     return ListenableBuilder(
       listenable: widget.controller,
       builder: (context, _) {
+        final allContacts = widget.controller.contacts;
+        final countsByCategory = <String, int>{
+          for (final cat in AppConstants.contactCategories)
+            cat: allContacts.where((c) => c.category == cat).length,
+        };
         final contacts = widget.controller.filteredContacts(
           query: _searchController.text,
           category: _selectedCategory,
@@ -122,13 +128,15 @@ class _ContactsScreenState extends State<ContactsScreen> {
         final colors = Theme.of(context).colorScheme;
 
         return Scaffold(
-          appBar: AppBar(title: const Text('Essential Contacts')),
+          appBar: AppBar(
+            title: Text('Service Providers (${allContacts.length})'),
+          ),
           floatingActionButton: perms.canAddOrEditContact
               ? FloatingActionButton.extended(
                   heroTag: 'add_contact_fab',
                   onPressed: _addContact,
                   icon: const Icon(Icons.add_call),
-                  label: const Text('Add Contact'),
+                  label: const Text('Add Provider'),
                 )
               : null,
           body: SafeArea(
@@ -169,7 +177,9 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: Text(
-                                    'Local service entries use sample placeholder numbers. Update them with live Senjerimalai contacts anytime.',
+                                    '${AppConstants.contactCategories.length} service categories with '
+                                    '${allContacts.length} provider slots (no fabricated names or phone numbers). '
+                                    'Administrators can update actual details anytime.',
                                     style: Theme.of(context)
                                         .textTheme
                                         .bodySmall
@@ -192,7 +202,7 @@ class _ContactsScreenState extends State<ContactsScreen> {
                               onChanged: (_) => setState(() {}),
                               decoration: InputDecoration(
                                 hintText:
-                                    'Search gate security, clinic, plumber, EB...',
+                                    'Search plumbing, electrical, cleaning, security...',
                                 prefixIcon: Icon(
                                   Icons.search_rounded,
                                   color: colors.primary,
@@ -221,8 +231,11 @@ class _ContactsScreenState extends State<ContactsScreen> {
                                 const SizedBox(width: 8),
                             itemBuilder: (context, index) {
                               final cat = categories[index];
+                              final count = cat == 'All'
+                                  ? allContacts.length
+                                  : (countsByCategory[cat] ?? 0);
                               return ChoiceChip(
-                                label: Text(cat),
+                                label: Text('$cat ($count)'),
                                 selected: _selectedCategory == cat,
                                 onSelected: (_) =>
                                     setState(() => _selectedCategory = cat),

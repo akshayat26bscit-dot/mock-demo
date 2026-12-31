@@ -4,6 +4,7 @@ import '../models/community_contact.dart';
 import '../models/flat_ownership.dart';
 import '../models/rental_house.dart';
 import '../models/resident.dart';
+import '../models/service_catalog.dart';
 
 /// Sample synthetic community data for Coimbatore-Senjerimalai.
 /// Residents are mapped to real flats across Building A, Building B, and Building C
@@ -258,105 +259,10 @@ abstract final class SeedData {
     ];
   }
 
+  /// Official 7 service categories with exactly 36 provider slots
+  /// (no invented personal names or phone numbers).
   static List<CommunityContact> initialContacts() {
-    return const <CommunityContact>[
-      CommunityContact(
-        id: 'cnt-201',
-        name: 'Emergency Helpline (Demo)',
-        category: 'Emergency',
-        roleOrService: 'Police / Fire / Ambulance Reference',
-        phone: '112',
-        alternatePhone: '108',
-        availability: '24 x 7',
-        locationNote: 'National emergency number across Coimbatore',
-        isEmergency: true,
-      ),
-      CommunityContact(
-        id: 'cnt-202',
-        name: 'Main Gate Security Desk',
-        category: 'Emergency',
-        roleOrService: 'Visitor Log & Night Patrol',
-        phone: '90000 20001',
-        alternatePhone: '0422 200 0201',
-        availability: '24 x 7',
-        locationNote: 'Senjerimalai Entrance Arch',
-        isEmergency: true,
-      ),
-      CommunityContact(
-        id: 'cnt-203',
-        name: 'Senjerimalai Health Clinic (Sample)',
-        category: 'Medical',
-        roleOrService: 'Primary Medical & First Aid',
-        phone: '0422 200 0210',
-        availability: 'Mon - Sun, 8 AM - 9 PM',
-        locationNote: 'Near Building C Gate',
-        isEmergency: true,
-      ),
-      CommunityContact(
-        id: 'cnt-204',
-        name: 'Association Secretary Office',
-        category: 'Committee',
-        roleOrService: 'Directory Updates & Certificates',
-        phone: '0422 200 0100',
-        alternatePhone: '90000 10002',
-        availability: 'Mon - Sat, 9 AM - 6 PM',
-        locationNote: 'Community Hall, Building A',
-      ),
-      CommunityContact(
-        id: 'cnt-205',
-        name: 'Water Tank & Pump Operator',
-        category: 'Utilities',
-        roleOrService: 'Morning & Evening Water Supply',
-        phone: '90000 20005',
-        availability: 'Daily, 5:30 AM - 7:30 PM',
-        locationNote: 'Overhead Tank, Building A',
-      ),
-      CommunityContact(
-        id: 'cnt-206',
-        name: 'TANGEDCO Local Fault Desk (Sample)',
-        category: 'Utilities',
-        roleOrService: 'Power Outage & Streetlight Reporting',
-        phone: '0422 200 0230',
-        availability: '24 x 7',
-        locationNote: 'Senjerimalai Feeder Line',
-      ),
-      CommunityContact(
-        id: 'cnt-207',
-        name: 'Kumar Electrical Works',
-        category: 'Maintenance',
-        roleOrService: 'Community Electrician',
-        phone: '90000 20007',
-        availability: 'Mon - Sat, 8 AM - 8 PM',
-        locationNote: 'Serves Buildings A, B & C',
-      ),
-      CommunityContact(
-        id: 'cnt-208',
-        name: 'Suresh Plumbing Services',
-        category: 'Maintenance',
-        roleOrService: 'Community Plumber & Borewell Check',
-        phone: '90000 20008',
-        availability: 'Daily, 7:30 AM - 7 PM',
-        locationNote: 'Serves Buildings A, B & C',
-      ),
-      CommunityContact(
-        id: 'cnt-209',
-        name: 'Waste Collection Coordinator',
-        category: 'Utilities',
-        roleOrService: 'Door-to-Door Segregated Pickup',
-        phone: '90000 20009',
-        availability: 'Daily, 7 AM - 10:30 AM',
-        locationNote: 'Building B Collection Point',
-      ),
-      CommunityContact(
-        id: 'cnt-210',
-        name: 'Dr. Priya Medical Store (Sample)',
-        category: 'Medical',
-        roleOrService: 'Pharmacy & Emergency Medicines',
-        phone: '90000 20010',
-        availability: 'Daily, 8 AM - 10 PM',
-        locationNote: 'Opposite Main Gate',
-      ),
-    ];
+    return ServiceCatalog.buildInitialProviders();
   }
 
   /// Configures all 3 buildings (10 flats each, 30 flats total):

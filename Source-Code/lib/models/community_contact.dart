@@ -24,6 +24,8 @@ class CommunityContact {
   final bool isEmergency;
   final String communityLocation;
 
+  bool get hasPhone => phone.trim().isNotEmpty;
+
   bool matchesQuery(String rawQuery) {
     final query = rawQuery.trim().toLowerCase();
     if (query.isEmpty) return true;
@@ -83,10 +85,10 @@ class CommunityContact {
     final map = Map<String, dynamic>.from(raw);
     final name = (map['name'] ?? '').toString().trim();
     final phone = (map['phone'] ?? '').toString().trim();
-    if (name.isEmpty || phone.isEmpty) return null;
+    if (name.isEmpty) return null;
 
     final rawId = (map['id'] ?? '').toString().trim();
-    final category = (map['category'] ?? 'Maintenance').toString().trim();
+    final category = (map['category'] ?? 'General Maintenance').toString().trim();
     final roleOrService = (map['roleOrService'] ?? 'Community Service')
         .toString()
         .trim();
@@ -96,14 +98,14 @@ class CommunityContact {
           ? rawId
           : 'cnt-${DateTime.now().microsecondsSinceEpoch}',
       name: name,
-      category: category.isEmpty ? 'Maintenance' : category,
+      category: category.isEmpty ? 'General Maintenance' : category,
       roleOrService:
           roleOrService.isEmpty ? 'Community Service' : roleOrService,
       phone: phone,
       alternatePhone: (map['alternatePhone'] ?? '').toString().trim(),
       availability: (map['availability'] ?? '').toString().trim(),
       locationNote: (map['locationNote'] ?? '').toString().trim(),
-      isEmergency: map['isEmergency'] == true || category == 'Emergency',
+      isEmergency: map['isEmergency'] == true || category == 'Security',
     );
   }
 }
