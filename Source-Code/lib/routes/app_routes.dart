@@ -15,6 +15,7 @@ import '../screens/resident_detail_screen.dart';
 import '../screens/resident_form_screen.dart';
 import '../screens/track_complaint_screen.dart';
 import '../screens/user_management_screen.dart';
+import '../screens/welcome_tutorial_screen.dart';
 
 abstract final class AppRoutes {
   static Future<void> openResidentDetail(
@@ -125,6 +126,16 @@ abstract final class AppRoutes {
           controller: controller,
           authController: authController,
           category: category,
+        ),
+      ),
+    );
+  }
+
+  static Future<void> openWelcomeTutorial(BuildContext context) {
+    return Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (routeContext) => WelcomeTutorialScreen(
+          onFinish: () => Navigator.of(routeContext).pop(),
         ),
       ),
     );

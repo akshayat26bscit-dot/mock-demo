@@ -21,10 +21,11 @@ class LoadedDirectoryData {
     required this.flatOwnership,
     required this.rentalHouses,
     required this.providerReviews,
-    required this.themeMode,
     this.communityIssues = const <CommunityIssue>[],
     this.complaintNotifications = const <ComplaintNotification>[],
     this.communityAnnouncements = const <CommunityAnnouncement>[],
+    this.tutorialCompleted = false,
+    required this.themeMode,
   });
 
   final List<Resident> residents;
@@ -35,6 +36,7 @@ class LoadedDirectoryData {
   final List<CommunityIssue> communityIssues;
   final List<ComplaintNotification> complaintNotifications;
   final List<CommunityAnnouncement> communityAnnouncements;
+  final bool tutorialCompleted;
   final ThemeMode themeMode;
 }
 
@@ -185,6 +187,8 @@ class DirectoryStorage {
     final communityAnnouncements = _decodeCommunityAnnouncements(
       prefs.getString(AppConstants.storageAnnouncementsKey),
     );
+    final tutorialCompleted =
+        prefs.getBool(AppConstants.storageTutorialCompletedKey) ?? false;
 
     return LoadedDirectoryData(
       residents: residents,
@@ -195,8 +199,14 @@ class DirectoryStorage {
       communityIssues: communityIssues,
       complaintNotifications: complaintNotifications,
       communityAnnouncements: communityAnnouncements,
+      tutorialCompleted: tutorialCompleted,
       themeMode: themeMode,
     );
+  }
+
+  Future<void> saveTutorialCompleted(bool completed) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(AppConstants.storageTutorialCompletedKey, completed);
   }
 
   Future<void> saveCommunityAnnouncements(

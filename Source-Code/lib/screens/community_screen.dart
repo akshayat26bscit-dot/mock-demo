@@ -523,6 +523,19 @@ class CommunityScreen extends StatelessWidget {
                 ),
               ),
               const Divider(height: 1),
+              ListTile(
+                leading: const Icon(Icons.school_outlined),
+                title: const Text(
+                  'View App Tutorial',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+                subtitle: const Text(
+                  'Replay the 6-step guide covering every Connecta-Community feature',
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => AppRoutes.openWelcomeTutorial(context),
+              ),
+              const Divider(height: 1),
               if (perms.canAccessAdminManagement) ...[
                 ListTile(
                   leading: const Icon(Icons.dashboard_customize_rounded),

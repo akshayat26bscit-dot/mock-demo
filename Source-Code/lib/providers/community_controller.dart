@@ -25,6 +25,7 @@ class CommunityController extends ChangeNotifier {
     List<CommunityIssue>? initialIssues,
     List<ComplaintNotification>? initialNotifications,
     List<CommunityAnnouncement>? initialAnnouncements,
+    bool? initialTutorialCompleted,
     ThemeMode initialThemeMode = ThemeMode.system,
   })  : _storage = storage ?? DirectoryStorage(),
         _residents = List<Resident>.from(initialResidents ?? const <Resident>[]),
@@ -70,7 +71,16 @@ class CommunityController extends ChangeNotifier {
             initialProviderReviews != null ||
             initialIssues != null ||
             initialNotifications != null ||
-            initialAnnouncements != null;
+            initialAnnouncements != null,
+        _tutorialCompleted = initialTutorialCompleted ??
+            (initialResidents != null ||
+                initialContacts != null ||
+                initialFlatOwnership != null ||
+                initialRentalHouses != null ||
+                initialProviderReviews != null ||
+                initialIssues != null ||
+                initialNotifications != null ||
+                initialAnnouncements != null);
 
   final DirectoryStorage _storage;
   List<Resident> _residents;
@@ -81,12 +91,14 @@ class CommunityController extends ChangeNotifier {
   List<CommunityIssue> _issues;
   List<ComplaintNotification> _notifications;
   List<CommunityAnnouncement> _announcements;
+  bool _tutorialCompleted;
   DirectoryFilter _filter = const DirectoryFilter();
   ThemeMode _themeMode;
   bool _isLoaded;
   int _idCounter = 0;
 
   bool get isLoaded => _isLoaded;
+  bool get tutorialCompleted => _tutorialCompleted;
   String get communityLocation => AppConstants.location;
   bool get isLocationLocked => AppConstants.isLocationLocked;
   ThemeMode get themeMode => _themeMode;
@@ -498,6 +510,7 @@ class CommunityController extends ChangeNotifier {
     _issues = loaded.communityIssues;
     _notifications = loaded.complaintNotifications;
     _announcements = loaded.communityAnnouncements;
+    _tutorialCompleted = loaded.tutorialCompleted;
     _themeMode = loaded.themeMode;
     _isLoaded = true;
     notifyListeners();
@@ -1026,6 +1039,13 @@ class CommunityController extends ChangeNotifier {
     notifyListeners();
     await _storage.saveCommunityAnnouncements(_announcements);
     return removed;
+  }
+
+  Future<void> completeTutorial() async {
+    if (_tutorialCompleted) return;
+    _tutorialCompleted = true;
+    notifyListeners();
+    await _storage.saveTutorialCompleted(true);
   }
 
   Future<void> setThemeMode(ThemeMode mode) async {

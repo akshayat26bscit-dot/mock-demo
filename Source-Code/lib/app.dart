@@ -10,6 +10,7 @@ import 'screens/community_screen.dart';
 import 'screens/contacts_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/directory_screen.dart';
+import 'screens/welcome_tutorial_screen.dart';
 import 'theme/app_theme.dart';
 import 'utils/formatters.dart';
 import 'widgets/brand_logo.dart';
@@ -115,12 +116,16 @@ class _ConnectaCommunityAppState extends State<ConnectaCommunityApp> {
           themeMode: _controller.themeMode,
           home: !ready
               ? const _StartupLoadingView()
-              : !signedIn
-                  ? AuthGateScreen(
-                      authController: _authController,
-                      communityController: _controller,
+              : !_controller.tutorialCompleted
+                  ? WelcomeTutorialScreen(
+                      onFinish: _controller.completeTutorial,
                     )
-                  : LayoutBuilder(
+                  : !signedIn
+                      ? AuthGateScreen(
+                          authController: _authController,
+                          communityController: _controller,
+                        )
+                      : LayoutBuilder(
                       builder: (context, constraints) {
                         final width = constraints.maxWidth;
                         if (width >= AppConstants.desktopBreakpoint) {

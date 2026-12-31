@@ -950,4 +950,64 @@ void main() {
     expect(find.text('EB transformer maintenance'), findsOneWidget);
     expect(find.text('Electricity Update'), findsWidgets);
   });
+
+  testWidgets('shows First-Time Welcome Tutorial automatically with Skip and Get Started', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    // First-time launch with Skip button.
+    final skipController = CommunityController(
+      initialResidents: SeedData.initialResidents(),
+      initialContacts: SeedData.initialContacts(),
+      initialTutorialCompleted: false,
+    );
+    await tester.pumpWidget(
+      ConnectaCommunityApp(
+        controller: skipController,
+        authController: AuthController(
+          initialUsers: AuthStorage.seedDefaultAccounts(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Welcome to Connecta-Community'), findsOneWidget);
+    expect(find.text('Step 1 of 6'), findsOneWidget);
+    expect(find.text('Skip'), findsOneWidget);
+    await tester.tap(find.text('Skip'));
+    await tester.pumpAndSettle();
+    expect(skipController.tutorialCompleted, isTrue);
+    expect(find.text('Welcome Back'), findsOneWidget);
+
+    // Step through all 6 slides and finish with Get Started.
+    final startController = CommunityController(
+      initialResidents: SeedData.initialResidents(),
+      initialContacts: SeedData.initialContacts(),
+      initialTutorialCompleted: false,
+    );
+    await tester.pumpWidget(
+      ConnectaCommunityApp(
+        key: const ValueKey<String>('tutorial-full-app'),
+        controller: startController,
+        authController: AuthController(
+          initialUsers: AuthStorage.seedDefaultAccounts(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    for (var step = 1; step <= 5; step++) {
+      expect(find.text('Step $step of 6'), findsOneWidget);
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('Step 6 of 6'), findsOneWidget);
+    expect(find.text('Get Started'), findsOneWidget);
+    await tester.tap(find.text('Get Started'));
+    await tester.pumpAndSettle();
+    expect(startController.tutorialCompleted, isTrue);
+    expect(find.text('Welcome Back'), findsOneWidget);
+  });
 }
